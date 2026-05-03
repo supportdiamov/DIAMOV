@@ -31,7 +31,7 @@ export const responses = {
     error: "Une erreur s'est produite. Veuillez réessayer ou nous contacter sur WhatsApp.",
   },
   en: {
-    greeting: "Hello! 👋 I'm the SenTechTrade assistant. How can I help you today?",
+    greeting: "Hello! 👋 I'm the DIAMOV assistant. How can I help you today?",
     exchange_start:
       "Great! I'll help you estimate your exchange. 🔄\n\nLet's start with your current iPhone. What model do you have?",
     buy_start: "Perfect! I'll help you buy an iPhone. 🛒\n\nWhich model are you looking for?",

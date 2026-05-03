@@ -299,7 +299,7 @@ export function ChatWidget({
               <MessageCircle className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-semibold">Assistant SenTechTrade</h3>
+              <h3 className="font-semibold">Assistant DIAMOV</h3>
               <p className="text-xs text-blue-100 flex items-center gap-1">
                 <span className="w-2 h-2 bg-green-400 rounded-full"></span>
                 En ligne

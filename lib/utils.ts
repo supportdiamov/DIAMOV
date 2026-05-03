@@ -9,15 +9,16 @@ export function formatPrice(price: number): string {
   return new Intl.NumberFormat("fr-FR").format(price)
 }
 
-export function formatDate(date: Date): string {
+export function formatDate(date: Date | string): string {
+  const d = typeof date === "string" ? new Date(date) : date
   return new Intl.DateTimeFormat("fr-FR", {
     day: "numeric",
     month: "long",
     year: "numeric",
-  }).format(date)
+  }).format(d)
 }
 
-export function isFeatured(listing: { featuredUntil?: Date }): boolean {
+export function isFeatured(listing: { featuredUntil?: Date | null }): boolean {
   if (!listing.featuredUntil) return false
   return new Date(listing.featuredUntil) > new Date()
 }

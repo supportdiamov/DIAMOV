@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server"
-import { mockListings } from "@/lib/data"
+import { prisma } from "@/lib/prisma"
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params
-    const listing = mockListings.find((l) => l.id === id)
+    const listing = await prisma.listing.findUnique({
+      where: { id },
+      include: { seller: true },
+    })
 
     if (!listing) {
       return NextResponse.json({ error: "Listing not found" }, { status: 404 })
@@ -12,7 +15,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
     return NextResponse.json({ listing })
   } catch (error) {
-    console.error("[v0] Error fetching listing:", error)
+    console.error("Error fetching listing:", error)
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
 }
@@ -22,12 +25,15 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const { id } = await params
     const body = await request.json()
 
-    // In a real app, this would update the database
-    console.log("[v0] Listing updated:", id, body)
+    const listing = await prisma.listing.update({
+      where: { id },
+      data: body,
+      include: { seller: true },
+    })
 
-    return NextResponse.json({ success: true, id, updates: body })
+    return NextResponse.json({ success: true, listing })
   } catch (error) {
-    console.error("[v0] Error updating listing:", error)
+    console.error("Error updating listing:", error)
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
 }
@@ -36,12 +42,11 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   try {
     const { id } = await params
 
-    // In a real app, this would delete from database
-    console.log("[v0] Listing deleted:", id)
+    await prisma.listing.delete({ where: { id } })
 
     return NextResponse.json({ success: true, id })
   } catch (error) {
-    console.error("[v0] Error deleting listing:", error)
+    console.error("Error deleting listing:", error)
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
 }

@@ -3,33 +3,33 @@ import { MapPin, Phone, Mail } from "lucide-react"
 
 export function Footer() {
   return (
-    <footer className="bg-white border-t">
-      <div className="max-w-7xl mx-auto px-4 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+    <footer className="bg-brand-900 text-white">
+      <div className="max-w-7xl mx-auto px-4 lg:px-8 py-14">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-10 mb-10">
           <div>
             <div className="flex items-center gap-2 mb-4">
-              <img src="/sentech-trade-logo.png" alt="SenTech Trade" className="h-8 w-auto" />
+              <img src="/logo-diamov.png" alt="DIAMOV" className="h-12 w-auto" />
             </div>
-            <p className="text-gray-600 text-sm leading-relaxed">
-              La marketplace #1 pour acheter et échanger des iPhones au Sénégal
+            <p className="text-brand-300 text-sm leading-relaxed">
+              La marketplace #1 pour acheter et échanger des iPhones au Sénégal. Vendeurs vérifiés, transactions sécurisées.
             </p>
           </div>
 
           <div>
-            <h3 className="font-bold mb-4 text-gray-900">Navigation</h3>
-            <ul className="space-y-2 text-sm text-gray-600">
+            <h3 className="font-semibold mb-4 text-sm uppercase tracking-wider text-brand-400">Navigation</h3>
+            <ul className="space-y-2.5 text-sm">
               <li>
-                <Link href="/boutique" className="hover:text-blue-600 transition-colors">
+                <Link href="/boutique" className="text-brand-300 hover:text-white transition-colors">
                   Catalogue
                 </Link>
               </li>
               <li>
-                <Link href="/echanger" className="hover:text-blue-600 transition-colors">
+                <Link href="/echanger" className="text-brand-300 hover:text-white transition-colors">
                   Échanger mon iPhone
                 </Link>
               </li>
               <li>
-                <Link href="/seller/apply" className="hover:text-blue-600 transition-colors">
+                <Link href="/seller/apply" className="text-brand-300 hover:text-white transition-colors">
                   Devenir vendeur
                 </Link>
               </li>
@@ -37,20 +37,20 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className="font-bold mb-4 text-gray-900">Support</h3>
-            <ul className="space-y-2 text-sm text-gray-600">
+            <h3 className="font-semibold mb-4 text-sm uppercase tracking-wider text-brand-400">Support</h3>
+            <ul className="space-y-2.5 text-sm">
               <li>
-                <Link href="/a-propos" className="hover:text-blue-600 transition-colors">
+                <Link href="/a-propos" className="text-brand-300 hover:text-white transition-colors">
                   À propos
                 </Link>
               </li>
               <li>
-                <Link href="/faq" className="hover:text-blue-600 transition-colors">
+                <a href="/#faq" className="text-brand-300 hover:text-white transition-colors">
                   FAQ
-                </Link>
+                </a>
               </li>
               <li>
-                <Link href="/contact" className="hover:text-blue-600 transition-colors">
+                <Link href="/a-propos" className="text-brand-300 hover:text-white transition-colors">
                   Contact
                 </Link>
               </li>
@@ -58,26 +58,36 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className="font-bold mb-4 text-gray-900">Contact</h3>
-            <ul className="space-y-3 text-sm text-gray-600">
-              <li className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-blue-600 flex-shrink-0" />
-                Dakar, Sénégal
+            <h3 className="font-semibold mb-4 text-sm uppercase tracking-wider text-brand-400">Contact</h3>
+            <ul className="space-y-3 text-sm">
+              <li className="flex items-center gap-2.5">
+                <div className="w-8 h-8 bg-brand-800 rounded-lg flex items-center justify-center shrink-0">
+                  <MapPin className="w-4 h-4 text-brand-400" />
+                </div>
+                <span className="text-brand-300">Dakar, Sénégal</span>
               </li>
-              <li className="flex items-center gap-2">
-                <Phone className="w-4 h-4 text-blue-600 flex-shrink-0" />
-                +221 77 751 55 63
+              <li className="flex items-center gap-2.5">
+                <div className="w-8 h-8 bg-brand-800 rounded-lg flex items-center justify-center shrink-0">
+                  <Phone className="w-4 h-4 text-brand-400" />
+                </div>
+                <span className="text-brand-300">+221 77 751 55 63</span>
               </li>
-              <li className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-blue-600 flex-shrink-0" />
-                ndongoamedy@gmail.com
+              <li className="flex items-center gap-2.5">
+                <div className="w-8 h-8 bg-brand-800 rounded-lg flex items-center justify-center shrink-0">
+                  <Mail className="w-4 h-4 text-brand-400" />
+                </div>
+                <span className="text-brand-300">ndongoamedy@gmail.com</span>
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="border-t pt-8 text-center text-sm text-gray-600">
-          <p>&copy; 2025 SenTechTrade. Tous droits réservés.</p>
+        <div className="border-t border-brand-800 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <p className="text-sm text-brand-400">&copy; {new Date().getFullYear()} DIAMOV. Tous droits réservés.</p>
+          <div className="flex items-center gap-6 text-sm text-brand-400">
+            <a href="#" className="hover:text-white transition-colors">Politique de confidentialité</a>
+            <a href="#" className="hover:text-white transition-colors">CGU</a>
+          </div>
         </div>
       </div>
     </footer>

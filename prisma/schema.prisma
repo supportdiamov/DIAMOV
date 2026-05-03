@@ -1,0 +1,203 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+}
+
+// ──────────────────────────────────────
+// Enums
+// ──────────────────────────────────────
+
+enum UserRole {
+  CLIENT
+  SELLER
+  ADMIN
+}
+
+enum ListingStatus {
+  DRAFT
+  PUBLISHED
+  SOLD
+  SUSPENDED
+}
+
+enum LeadType {
+  BUY
+  EXCHANGE
+}
+
+enum LeadStatus {
+  NEW
+  REPLIED
+  CLOSED
+}
+
+enum ApplicationStatus {
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum ReportStatus {
+  PENDING
+  REVIEWED
+  DISMISSED
+}
+
+// ──────────────────────────────────────
+// Models
+// ──────────────────────────────────────
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  phone     String?
+  city      String?
+  role      UserRole @default(CLIENT)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  seller             Seller?
+  sellerApplications SellerApplication[]
+
+  @@map("users")
+}
+
+model Seller {
+  id          String   @id @default(uuid())
+  userId      String   @unique @map("user_id")
+  shopName    String   @map("shop_name")
+  city        String
+  whatsapp    String
+  logo        String?
+  description String?
+  verified    Boolean  @default(false)
+  suspended   Boolean  @default(false)
+  rating      Float    @default(0)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listings    Listing[]
+  leads       Lead[]
+  boostOrders BoostOrder[]
+  reports     Report[]
+
+  @@map("sellers")
+}
+
+model Listing {
+  id            String        @id @default(uuid())
+  sellerId      String        @map("seller_id")
+  title         String
+  model         String
+  capacity      String
+  color         String
+  condition     String
+  priceCFA      Int           @map("price_cfa")
+  city          String
+  photos        String[]
+  description   String?
+  allowExchange Boolean       @default(false) @map("allow_exchange")
+  featuredUntil DateTime?     @map("featured_until")
+  status        ListingStatus @default(DRAFT)
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  seller      Seller       @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  leads       Lead[]
+  boostOrders BoostOrder[]
+
+  @@map("listings")
+}
+
+model Lead {
+  id              String     @id @default(uuid())
+  type            LeadType
+  listingId       String     @map("listing_id")
+  sellerId        String     @map("seller_id")
+  clientName      String     @map("client_name")
+  clientEmail     String?    @map("client_email")
+  clientPhone     String     @map("client_phone")
+  clientCity      String     @map("client_city")
+  message         String
+  status          LeadStatus @default(NEW)
+  exchangeDetails Json?      @map("exchange_details")
+  createdAt       DateTime   @default(now()) @map("created_at")
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  seller  Seller  @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+
+  @@map("leads")
+}
+
+model SellerApplication {
+  id              String            @id @default(uuid())
+  userId          String            @map("user_id")
+  shopName        String            @map("shop_name")
+  whatsapp        String
+  city            String
+  address         String?
+  description     String?
+  proofPhotos     String[]          @map("proof_photos")
+  status          ApplicationStatus @default(PENDING_REVIEW)
+  rejectionReason String?           @map("rejection_reason")
+  createdAt       DateTime          @default(now()) @map("created_at")
+  reviewedAt      DateTime?         @map("reviewed_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("seller_applications")
+}
+
+model BoostPack {
+  id           String @id @default(uuid())
+  name         String
+  durationDays Int    @map("duration_days")
+  priceCFA     Int    @map("price_cfa")
+  description  String
+
+  boostOrders BoostOrder[]
+
+  @@map("boost_packs")
+}
+
+model BoostOrder {
+  id        String   @id @default(uuid())
+  sellerId  String   @map("seller_id")
+  listingId String   @map("listing_id")
+  packId    String   @map("pack_id")
+  priceCFA  Int      @map("price_cfa")
+  createdAt DateTime @default(now()) @map("created_at")
+  expiresAt DateTime @map("expires_at")
+
+  seller  Seller    @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  listing Listing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  pack    BoostPack @relation(fields: [packId], references: [id])
+
+  @@map("boost_orders")
+}
+
+model Report {
+  id           String       @id @default(uuid())
+  sellerId     String       @map("seller_id")
+  reporterName String       @map("reporter_name")
+  reporterPhone String      @map("reporter_phone")
+  reporterEmail String?     @map("reporter_email")
+  reason       String
+  description  String?
+  status       ReportStatus @default(PENDING)
+  adminNote    String?      @map("admin_note")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  reviewedAt   DateTime?    @map("reviewed_at")
+
+  seller Seller @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+
+  @@map("reports")
+}

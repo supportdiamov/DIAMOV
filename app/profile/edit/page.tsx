@@ -37,7 +37,9 @@ export default function EditProfilePage() {
     setLoading(false)
   }, [router])
 
-  const handleSave = () => {
+  const [saving, setSaving] = useState(false)
+
+  const handleSave = async () => {
     if (!user) return
 
     // Validate password change if provided
@@ -52,17 +54,44 @@ export default function EditProfilePage() {
       }
     }
 
-    const updatedUser: User = {
-      ...user,
-      name,
-      email,
-      phone,
-      city,
-    }
+    setSaving(true)
 
-    updateUser(updatedUser, newPassword || undefined)
-    alert("Profil mis à jour avec succès")
-    router.push("/profile")
+    try {
+      const res = await fetch(`/api/users/${user.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          email,
+          phone,
+          city,
+          ...(newPassword && { password: newPassword }),
+        }),
+      })
+
+      if (!res.ok) {
+        const data = await res.json()
+        alert(data.error || "Erreur lors de la mise à jour")
+        setSaving(false)
+        return
+      }
+
+      const { user: updatedUser } = await res.json()
+
+      // Update local session
+      const sessionStr = localStorage.getItem("session")
+      if (sessionStr) {
+        const session = JSON.parse(sessionStr)
+        session.user = { ...session.user, ...updatedUser }
+        localStorage.setItem("session", JSON.stringify(session))
+      }
+
+      alert("Profil mis à jour avec succès")
+      router.push("/profile")
+    } catch {
+      alert("Erreur de connexion")
+      setSaving(false)
+    }
   }
 
   if (loading || !user) {
@@ -186,10 +215,11 @@ export default function EditProfilePage() {
           <div className="pt-6 border-t">
             <button
               onClick={handleSave}
-              className="w-full px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
+              disabled={saving}
+              className="w-full px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 disabled:bg-neutral-300 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
             >
               <Save className="w-5 h-5" />
-              Enregistrer les modifications
+              {saving ? "Enregistrement..." : "Enregistrer les modifications"}
             </button>
           </div>
         </div>

@@ -6,10 +6,11 @@ export interface User {
   id: string
   email: string
   name: string
-  phone?: string
-  city?: string
+  phone?: string | null
+  city?: string | null
   role: UserRole
   createdAt: Date
+  seller?: Seller | null
 }
 
 // Seller/Shop
@@ -19,8 +20,8 @@ export interface Seller {
   shopName: string
   city: string
   whatsapp: string
-  logo?: string
-  description?: string
+  logo?: string | null
+  description?: string | null
   verified: boolean
   rating: number
   createdAt: Date
@@ -78,18 +79,18 @@ export type Color =
 export interface Listing {
   id: string
   sellerId: string
-  seller?: Seller
+  seller?: Seller | null
   title: string
-  model: iPhoneModel
-  capacity: Capacity
-  color: Color
-  condition: Condition
+  model: string
+  capacity: string
+  color: string
+  condition: string
   priceCFA: number
   city: string
   photos: string[]
-  description?: string
+  description?: string | null
   allowExchange: boolean
-  featuredUntil?: Date
+  featuredUntil?: Date | null
   status: "DRAFT" | "PUBLISHED" | "SOLD" | "SUSPENDED"
   createdAt: Date
   updatedAt: Date
@@ -104,16 +105,16 @@ export interface Lead {
   id: string
   type: LeadType
   listingId: string
-  listing?: Listing
+  listing?: Listing | null
   sellerId: string
-  seller?: Seller
+  seller?: Seller | null
   clientName: string
-  clientEmail?: string
+  clientEmail?: string | null
   clientPhone: string
   clientCity: string
   message: string
   status: LeadStatus
-  exchangeDetails?: ExchangeDetails
+  exchangeDetails?: ExchangeDetails | null
   createdAt: Date
 }
 
@@ -131,14 +132,14 @@ export interface PhoneConditionDetails {
 }
 
 export interface ExchangeDetails {
-  currentModel: iPhoneModel
-  currentCapacity: Capacity
-  currentCondition: Condition
+  currentModel: string
+  currentCapacity: string
+  currentCondition: string
   currentPhotos?: string[]
   conditionDetails: PhoneConditionDetails
-  desiredModel: iPhoneModel
-  desiredCapacity: Capacity
-  minCondition: Condition
+  desiredModel: string
+  desiredCapacity: string
+  minCondition: string
   maxBudgetCFA?: number
 }
 
@@ -149,12 +150,13 @@ export interface SellerApplication {
   shopName: string
   whatsapp: string
   city: string
-  address?: string
+  address?: string | null
+  description?: string | null
   proofPhotos: string[]
   status: "PENDING_REVIEW" | "APPROVED" | "REJECTED"
-  rejectionReason?: string
+  rejectionReason?: string | null
   createdAt: Date
-  reviewedAt?: Date
+  reviewedAt?: Date | null
 }
 
 // Boost packs

@@ -7,7 +7,7 @@ import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { useRouter, useParams } from "next/navigation"
 import { getCurrentUser } from "@/lib/auth"
-import { iPhoneModels, capacities, conditions, colors, cities, mockListings } from "@/lib/data"
+import { iPhoneModels, capacities, conditions, colors, cities } from "@/lib/data"
 import type { iPhoneModel, Capacity, Condition, Color } from "@/lib/types"
 import { ArrowLeft, Upload, X } from "lucide-react"
 import Link from "next/link"
@@ -19,7 +19,7 @@ export default function EditListingPage() {
 
   const [currentUser, setCurrentUser] = useState<ReturnType<typeof getCurrentUser>>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [listing, setListing] = useState<(typeof mockListings)[0] | null>(null)
+  const [listing, setListing] = useState<any>(null)
 
   // Form state
   const [model, setModel] = useState<iPhoneModel>("iPhone 15 Pro")
@@ -40,24 +40,31 @@ export default function EditListingPage() {
     }
     setCurrentUser(user)
 
-    // Load listing data
-    const foundListing = mockListings.find((l) => l.id === listingId)
-    if (!foundListing) {
-      alert("Annonce introuvable")
-      router.push("/seller/dashboard")
-      return
-    }
-
-    setListing(foundListing)
-    setModel(foundListing.model)
-    setCapacity(foundListing.capacity)
-    setColor(foundListing.color)
-    setCondition(foundListing.condition)
-    setPrice(foundListing.priceCFA.toString())
-    setCity(foundListing.city)
-    setDescription(foundListing.description || "")
-    setAllowExchange(foundListing.allowExchange)
-    setPhotos(foundListing.photos)
+    // Load listing data from API
+    fetch(`/api/listings/${listingId}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (!data.listing) {
+          alert("Annonce introuvable")
+          router.push("/seller/dashboard")
+          return
+        }
+        const l = data.listing
+        setListing(l)
+        setModel(l.model)
+        setCapacity(l.capacity)
+        setColor(l.color)
+        setCondition(l.condition)
+        setPrice(l.priceCFA.toString())
+        setCity(l.city)
+        setDescription(l.description || "")
+        setAllowExchange(l.allowExchange)
+        setPhotos(l.photos || [])
+      })
+      .catch(() => {
+        alert("Erreur de chargement")
+        router.push("/seller/dashboard")
+      })
   }, [router, listingId])
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -77,38 +84,42 @@ export default function EditListingPage() {
     setPhotos((prev) => prev.filter((_, i) => i !== index))
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsSubmitting(true)
 
-    // Generate title
     const title = `${model} ${capacity} ${color}`
 
-    // Update listing
-    const updatedListing = {
-      ...listing,
-      title,
-      model,
-      capacity,
-      color,
-      condition,
-      priceCFA: Number.parseInt(price),
-      city,
-      photos,
-      description,
-      allowExchange,
-      updatedAt: new Date(),
-    }
+    try {
+      const res = await fetch(`/api/listings/${listingId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title,
+          model,
+          capacity,
+          color,
+          condition,
+          priceCFA: Number.parseInt(price),
+          city,
+          photos,
+          description,
+          allowExchange,
+        }),
+      })
 
-    // In real app, this would PATCH to API
-    console.log("[v0] Updating listing:", updatedListing)
-    const index = mockListings.findIndex((l) => l.id === listingId)
-    if (index !== -1) {
-      mockListings[index] = updatedListing as any
+      if (res.ok) {
+        alert("Annonce modifiée avec succès!")
+        router.push("/seller/dashboard")
+      } else {
+        const data = await res.json()
+        alert(data.error || "Erreur lors de la modification")
+        setIsSubmitting(false)
+      }
+    } catch {
+      alert("Erreur réseau")
+      setIsSubmitting(false)
     }
-
-    alert("Annonce modifiée avec succès!")
-    router.push("/seller/dashboard")
   }
 
   if (!currentUser || !listing) {

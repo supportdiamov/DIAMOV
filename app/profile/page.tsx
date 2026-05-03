@@ -35,10 +35,10 @@ export default function ProfilePage() {
 
   if (loading || !user) {
     return (
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-neutral-100">
         <Header />
         <div className="max-w-4xl mx-auto px-4 py-12">
-          <div className="text-center">Chargement...</div>
+          <div className="text-center text-neutral-400">Chargement...</div>
         </div>
         <Footer />
       </div>
@@ -46,23 +46,23 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-neutral-100">
       <Header />
 
-      <div className="max-w-4xl mx-auto px-4 py-12">
-        <h1 className="text-3xl font-bold text-gray-900 mb-8">Mon Profil</h1>
+      <div className="max-w-4xl mx-auto px-4 lg:px-8 py-12">
+        <h1 className="text-2xl font-bold text-gray-900 mb-8">Mon Profil</h1>
 
-        <div className="grid gap-6">
+        <div className="grid gap-4">
           {/* Profile Info Card */}
-          <div className="bg-white rounded-2xl border p-6">
-            <div className="flex items-start justify-between mb-6">
+          <div className="bg-white rounded-2xl border border-neutral-200 p-6">
+            <div className="flex flex-col sm:flex-row items-start justify-between gap-4 mb-6">
               <div className="flex items-center gap-4">
-                <div className="w-16 h-16 bg-blue-600 rounded-full flex items-center justify-center text-white font-bold text-2xl">
+                <div className="w-14 h-14 bg-brand-800 rounded-2xl flex items-center justify-center text-white font-bold text-xl">
                   {user.name.charAt(0)}
                 </div>
                 <div>
-                  <h2 className="text-xl font-bold text-gray-900">{user.name}</h2>
-                  <p className="text-sm text-gray-600">
+                  <h2 className="text-lg font-bold text-gray-900">{user.name}</h2>
+                  <p className="text-xs text-neutral-400">
                     {user.role === "CLIENT" ? "Client" : user.role === "SELLER" ? "Vendeur" : "Administrateur"}
                   </p>
                 </div>
@@ -70,32 +70,31 @@ export default function ProfilePage() {
               <div className="flex gap-2">
                 <Link
                   href="/profile/edit"
-                  className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium flex items-center gap-2 transition-colors"
+                  className="px-4 py-2 bg-neutral-100 text-neutral-500 rounded-xl text-sm font-medium hover:bg-neutral-200 flex items-center gap-2 transition-colors"
                 >
-                  <Edit className="w-4 h-4" />
+                  <Edit className="w-3.5 h-3.5" />
                   Modifier
                 </Link>
                 <button
                   onClick={handleLogout}
-                  className="px-4 py-2 border border-red-300 text-red-700 rounded-lg hover:bg-red-50 font-medium flex items-center gap-2 transition-colors"
+                  className="px-4 py-2 border border-neutral-200 text-neutral-500 rounded-xl text-sm font-medium hover:bg-neutral-100 flex items-center gap-2 transition-colors"
                 >
-                  <LogOut className="w-4 h-4" />
-                  Déconnexion
+                  <LogOut className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
 
-            <div className="space-y-4">
-              <div className="flex items-center gap-3 text-gray-700">
-                <Mail className="w-5 h-5 text-gray-400" />
+            <div className="space-y-3">
+              <div className="flex items-center gap-3 text-sm text-neutral-500">
+                <Mail className="w-4 h-4 text-neutral-300" />
                 <span>{user.email}</span>
               </div>
-              <div className="flex items-center gap-3 text-gray-700">
-                <Phone className="w-5 h-5 text-gray-400" />
+              <div className="flex items-center gap-3 text-sm text-neutral-500">
+                <Phone className="w-4 h-4 text-neutral-300" />
                 <span>{user.phone}</span>
               </div>
-              <div className="flex items-center gap-3 text-gray-700">
-                <MapPin className="w-5 h-5 text-gray-400" />
+              <div className="flex items-center gap-3 text-sm text-neutral-500">
+                <MapPin className="w-4 h-4 text-neutral-300" />
                 <span>{user.city}</span>
               </div>
             </div>
@@ -105,30 +104,30 @@ export default function ProfilePage() {
           <div className="grid md:grid-cols-2 gap-4">
             <Link
               href="/profile/favorites"
-              className="bg-white rounded-xl border p-6 hover:shadow-lg transition-all group"
+              className="bg-white rounded-2xl border border-neutral-200 p-5 hover:border-brand-200 transition-all group"
             >
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-red-50 rounded-lg flex items-center justify-center group-hover:bg-red-100 transition-colors">
-                  <Heart className="w-6 h-6 text-red-500" />
+                <div className="w-11 h-11 bg-red-50 rounded-xl flex items-center justify-center group-hover:bg-red-100 transition-colors">
+                  <Heart className="w-5 h-5 text-red-500" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-gray-900">Mes Favoris</h3>
-                  <p className="text-sm text-gray-600">Annonces sauvegardées</p>
+                  <h3 className="font-semibold text-gray-900 text-sm">Mes Favoris</h3>
+                  <p className="text-xs text-neutral-400">Annonces sauvegardées</p>
                 </div>
               </div>
             </Link>
 
             <Link
               href="/profile/exchanges"
-              className="bg-white rounded-xl border p-6 hover:shadow-lg transition-all group"
+              className="bg-white rounded-2xl border border-neutral-200 p-5 hover:border-brand-200 transition-all group"
             >
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-orange-50 rounded-lg flex items-center justify-center group-hover:bg-orange-100 transition-colors">
-                  <ShoppingBag className="w-6 h-6 text-orange-500" />
+                <div className="w-11 h-11 bg-orange-50 rounded-xl flex items-center justify-center group-hover:bg-orange-100 transition-colors">
+                  <ShoppingBag className="w-5 h-5 text-orange-500" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-gray-900">Mes Demandes</h3>
-                  <p className="text-sm text-gray-600">Achats et échanges</p>
+                  <h3 className="font-semibold text-gray-900 text-sm">Mes Demandes</h3>
+                  <p className="text-xs text-neutral-400">Achats et échanges</p>
                 </div>
               </div>
             </Link>
@@ -136,14 +135,14 @@ export default function ProfilePage() {
 
           {/* Become Seller CTA */}
           {user.role === "CLIENT" && (
-            <div className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-2xl p-8 text-white">
-              <h3 className="text-2xl font-bold mb-2">Devenez vendeur partenaire</h3>
-              <p className="text-blue-100 mb-6">
+            <div className="bg-brand-800 rounded-2xl p-8 text-white">
+              <h3 className="text-xl font-bold mb-2">Devenez vendeur partenaire</h3>
+              <p className="text-brand-200 text-sm mb-6">
                 Rejoignez notre réseau de vendeurs vérifiés et bénéficiez d'une visibilité maximale
               </p>
               <Link
                 href="/seller/apply"
-                className="inline-block px-6 py-3 bg-white text-blue-600 rounded-lg font-semibold hover:bg-blue-50 transition-colors"
+                className="inline-block px-6 py-2.5 bg-white text-brand-800 rounded-xl text-sm font-semibold hover:bg-brand-50 transition-colors"
               >
                 Postuler maintenant
               </Link>

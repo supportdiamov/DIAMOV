@@ -3,88 +3,57 @@ import { Footer } from "@/components/footer"
 import { Shield, Users, Smartphone, TrendingUp } from "lucide-react"
 
 export default function AboutPage() {
+  const features = [
+    { icon: Shield, title: "Vendeurs Vérifiés", desc: "Tous nos vendeurs partenaires sont soigneusement vérifiés pour garantir la qualité et la fiabilité de leurs services.", color: "bg-brand-50 text-brand-800" },
+    { icon: Users, title: "Communauté Active", desc: "Rejoignez une communauté grandissante d'acheteurs et vendeurs d'iPhones à travers tout le Sénégal.", color: "bg-green-50 text-green-600" },
+    { icon: Smartphone, title: "Large Sélection", desc: "Accédez à un catalogue complet d'iPhones de tous modèles, capacités et états, à des prix compétitifs.", color: "bg-orange-50 text-orange-500" },
+    { icon: TrendingUp, title: "Processus Simple", desc: "Achetez ou échangez votre iPhone en quelques clics grâce à notre processus simplifié et notre intégration WhatsApp.", color: "bg-gold-50 text-gold-600" },
+  ]
+
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-neutral-100">
       <Header />
 
-      <div className="max-w-4xl mx-auto px-4 py-12 md:py-16">
+      <div className="max-w-4xl mx-auto px-4 lg:px-8 py-12 md:py-16">
         <div className="text-center mb-12">
-          <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4">À propos de SenTechTrade</h1>
-          <p className="text-xl text-gray-600 leading-relaxed">
+          <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-3">À propos de DIAMOV</h1>
+          <p className="text-neutral-400 max-w-lg mx-auto">
             La marketplace #1 pour acheter et échanger des iPhones au Sénégal
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl border p-8 md:p-12 mb-8">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">Notre Mission</h2>
-          <p className="text-gray-600 leading-relaxed mb-6">
-            SenTechTrade a été créé pour simplifier l'achat et l'échange d'iPhones au Sénégal. Nous connectons les
+        <div className="bg-white rounded-2xl border border-neutral-200 p-6 md:p-10 mb-8">
+          <h2 className="text-xl font-bold text-gray-900 mb-4">Notre Mission</h2>
+          <p className="text-neutral-500 leading-relaxed mb-4 text-sm">
+            DIAMOV a été créé pour simplifier l'achat et l'échange d'iPhones au Sénégal. Nous connectons les
             acheteurs avec des vendeurs vérifiés et de confiance, offrant une expérience sécurisée et transparente pour
             tous.
           </p>
-          <p className="text-gray-600 leading-relaxed">
+          <p className="text-neutral-500 leading-relaxed text-sm">
             Notre plateforme facilite les transactions en permettant un contact direct via WhatsApp, éliminant les
             intermédiaires inutiles et garantissant des prix justes pour tous.
           </p>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-6 mb-8">
-          <div className="bg-white rounded-xl border p-6">
-            <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mb-4">
-              <Shield className="w-6 h-6 text-blue-600" />
+        <div className="grid md:grid-cols-2 gap-4 mb-8">
+          {features.map((f) => (
+            <div key={f.title} className="bg-white rounded-2xl border border-neutral-200 p-6">
+              <div className={`w-11 h-11 rounded-xl flex items-center justify-center mb-4 ${f.color}`}>
+                <f.icon className="w-5 h-5" />
+              </div>
+              <h3 className="text-base font-bold text-gray-900 mb-2">{f.title}</h3>
+              <p className="text-neutral-400 leading-relaxed text-sm">{f.desc}</p>
             </div>
-            <h3 className="text-xl font-bold text-gray-900 mb-2">Vendeurs Vérifiés</h3>
-            <p className="text-gray-600 leading-relaxed">
-              Tous nos vendeurs partenaires sont soigneusement vérifiés pour garantir la qualité et la fiabilité de
-              leurs services.
-            </p>
-          </div>
-
-          <div className="bg-white rounded-xl border p-6">
-            <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mb-4">
-              <Users className="w-6 h-6 text-green-600" />
-            </div>
-            <h3 className="text-xl font-bold text-gray-900 mb-2">Communauté Active</h3>
-            <p className="text-gray-600 leading-relaxed">
-              Rejoignez une communauté grandissante d'acheteurs et vendeurs d'iPhones à travers tout le Sénégal.
-            </p>
-          </div>
-
-          <div className="bg-white rounded-xl border p-6">
-            <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center mb-4">
-              <Smartphone className="w-6 h-6 text-orange-600" />
-            </div>
-            <h3 className="text-xl font-bold text-gray-900 mb-2">Large Sélection</h3>
-            <p className="text-gray-600 leading-relaxed">
-              Accédez à un catalogue complet d'iPhones de tous modèles, capacités et états, à des prix compétitifs.
-            </p>
-          </div>
-
-          <div className="bg-white rounded-xl border p-6">
-            <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mb-4">
-              <TrendingUp className="w-6 h-6 text-blue-600" />
-            </div>
-            <h3 className="text-xl font-bold text-gray-900 mb-2">Processus Simple</h3>
-            <p className="text-gray-600 leading-relaxed">
-              Achetez ou échangez votre iPhone en quelques clics grâce à notre processus simplifié et notre intégration
-              WhatsApp.
-            </p>
-          </div>
+          ))}
         </div>
 
-        <div className="bg-gradient-to-br from-blue-600 to-blue-700 text-white rounded-2xl p-8 md:p-12 text-center">
-          <h2 className="text-3xl font-bold mb-4">Contactez-nous</h2>
-          <p className="text-blue-100 mb-6 text-lg">Une question ? Notre équipe est là pour vous aider.</p>
-          <div className="space-y-3 text-lg">
-            <p>
-              <strong>Email:</strong> ndongoamedy@gmail.com
-            </p>
-            <p>
-              <strong>Téléphone:</strong> +221 77 751 55 63
-            </p>
-            <p>
-              <strong>Adresse:</strong> Dakar, Sénégal
-            </p>
+        <div className="bg-brand-800 text-white rounded-2xl p-8 md:p-10 text-center">
+          <h2 className="text-2xl font-bold mb-3">Contactez-nous</h2>
+          <p className="text-brand-200 mb-6">Une question ? Notre équipe est là pour vous aider.</p>
+          <div className="space-y-2 text-sm">
+            <p><strong>Email:</strong> ndongoamedy@gmail.com</p>
+            <p><strong>Téléphone:</strong> +221 77 751 55 63</p>
+            <p><strong>Adresse:</strong> Dakar, Sénégal</p>
           </div>
         </div>
       </div>

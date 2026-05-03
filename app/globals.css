@@ -77,6 +77,36 @@
 @theme inline {
   --font-sans: 'Geist', 'Geist Fallback';
   --font-mono: 'Geist Mono', 'Geist Mono Fallback';
+
+  /* Brand Colors */
+  --color-brand-900: #0F2D5C;
+  --color-brand-800: #1B4D98;
+  --color-brand-700: #2A61B0;
+  --color-brand-600: #3A75C8;
+  --color-brand-500: #4B91E2;
+  --color-brand-400: #6FAAF0;
+  --color-brand-300: #93C2F5;
+  --color-brand-200: #B7D9FA;
+  --color-brand-100: #DBF0FE;
+  --color-brand-50: #EDF7FF;
+
+  --color-gold-500: #FFC164;
+  --color-gold-400: #FFD08A;
+  --color-gold-300: #FFDFB0;
+  --color-gold-600: #E5A040;
+  --color-gold-50: #FFF9F0;
+
+  --color-orange-500: #FF9900;
+  --color-orange-600: #E58800;
+  --color-orange-400: #FFB340;
+  --color-orange-50: #FFF5E5;
+
+  --color-neutral-100: #F7F7F7;
+  --color-neutral-200: #EEEEEE;
+  --color-neutral-300: #CACACA;
+  --color-neutral-400: #999999;
+  --color-neutral-500: #666666;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);

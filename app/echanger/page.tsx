@@ -5,7 +5,8 @@ import { useSearchParams } from "next/navigation"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { RefreshCw, CheckCircle2 } from "lucide-react"
-import { iPhoneModels, capacities, conditions, cities, mockListings } from "@/lib/data"
+import { iPhoneModels, capacities, conditions, cities } from "@/lib/data"
+import type { Listing } from "@/lib/types"
 import type { iPhoneModel, Capacity, Condition, ExchangeDetails, PhoneConditionDetails } from "@/lib/types"
 import { buildWhatsAppLink, formatExchangeMessage } from "@/lib/whatsapp"
 import { PhotoUploadStep } from "@/components/photo-upload-step"
@@ -50,6 +51,7 @@ export default function ExchangePage() {
 
   const [currentValidCapacities, setCurrentValidCapacities] = useState<Capacity[]>(capacities)
   const [desiredValidCapacities, setDesiredValidCapacities] = useState<Capacity[]>(capacities)
+  const [targetListing, setTargetListing] = useState<Listing | null>(null)
 
   useEffect(() => {
     if (currentModel) {
@@ -74,13 +76,18 @@ export default function ExchangePage() {
   // Pre-fill desired product if coming from a listing
   useEffect(() => {
     if (listingId) {
-      const listing = mockListings.find((l) => l.id === listingId)
-      if (listing) {
-        setDesiredModel(listing.model)
-        setDesiredCapacity(listing.capacity)
-        setMinCondition(listing.condition)
-        setCurrentStep(1)
-      }
+      fetch(`/api/listings/${listingId}`)
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.listing) {
+            setTargetListing(data.listing)
+            setDesiredModel(data.listing.model)
+            setDesiredCapacity(data.listing.capacity)
+            setMinCondition(data.listing.condition)
+            setCurrentStep(1)
+          }
+        })
+        .catch(console.error)
     }
   }, [listingId])
 
@@ -119,13 +126,16 @@ export default function ExchangePage() {
     }
   }
 
-  const handleSubmit = () => {
-    const listing = listingId ? mockListings.find((l) => l.id === listingId) : null
+  const [submitting, setSubmitting] = useState(false)
 
-    if (!listing) {
+  const handleSubmit = async () => {
+    if (!targetListing) {
       alert("Erreur: Annonce introuvable")
       return
     }
+
+    setSubmitting(true)
+    const listing = targetListing
 
     const conditionDetails: PhoneConditionDetails = {
       screenStatus: screenStatus as "never_changed" | "changed" | "cracked",
@@ -146,53 +156,75 @@ export default function ExchangePage() {
       maxBudgetCFA: maxBudget ? Number.parseInt(maxBudget) : undefined,
     }
 
+    // Create lead in database
+    try {
+      const res = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "EXCHANGE",
+          listingId: listing.id,
+          sellerId: listing.sellerId,
+          clientName,
+          clientPhone,
+          clientCity,
+          message: `Échange: ${currentModel} ${currentCapacity} ${currentCondition}`,
+          exchangeDetails,
+        }),
+      })
+      
+      // Save lead ID to localStorage for client tracking
+      if (res.ok) {
+        const data = await res.json()
+        if (data.lead?.id) {
+          const myExchanges: string[] = JSON.parse(localStorage.getItem("my-exchanges") || "[]")
+          myExchanges.push(data.lead.id)
+          localStorage.setItem("my-exchanges", JSON.stringify(myExchanges))
+        }
+      }
+    } catch (err) {
+      console.error("Error creating lead:", err)
+    }
+
     const message = formatExchangeMessage(listing, exchangeDetails, clientName, clientPhone, clientCity)
     const whatsappUrl = buildWhatsAppLink(listing.seller?.whatsapp || "", message)
 
-    console.log("[v0] Exchange lead created:", {
-      listingId,
-      exchangeDetails,
-      clientName,
-      clientPhone,
-      clientCity,
-      photosCount: Object.keys(currentPhotos).length,
-    })
-
+    setSubmitting(false)
     window.open(whatsappUrl, "_blank")
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-neutral-100">
       <Header />
 
-      <div className="max-w-3xl mx-auto px-4 py-12">
+      <div className="max-w-3xl mx-auto px-4 lg:px-8 py-12">
         {/* Header */}
         <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
-            <RefreshCw className="w-8 h-8 text-white" />
+          <div className="w-14 h-14 bg-brand-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <RefreshCw className="w-7 h-7 text-brand-800" />
           </div>
-          <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">Échanger mon iPhone</h1>
-          <p className="text-gray-600">Remplissez le formulaire en {totalSteps} étapes simples</p>
+          <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">Échanger mon iPhone</h1>
+          <p className="text-neutral-400 text-sm">Remplissez le formulaire en {totalSteps} étapes simples</p>
         </div>
 
         {/* Progress bar */}
         <div className="mb-8">
-          <div className="flex items-center justify-between text-sm text-gray-600 mb-2">
+          <div className="flex items-center justify-between text-xs text-neutral-400 mb-2">
             <span>
               Étape {listingId && currentStep > 2 ? currentStep - 1 : currentStep} sur {totalSteps}
             </span>
             <span>{Math.round(progress)}%</span>
           </div>
-          <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+          <div className="h-1.5 bg-neutral-200 rounded-full overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-blue-600 to-green-500 transition-all duration-300"
+              className="h-full bg-brand-800 rounded-full transition-all duration-300"
               style={{ width: `${progress}%` }}
             />
           </div>
         </div>
 
         {/* Form */}
-        <div className="bg-white rounded-2xl border p-6 md:p-8">
+        <div className="bg-white rounded-2xl border border-neutral-200 p-6 md:p-8">
           {/* Step 1: Mon iPhone actuel */}
           {currentStep === 1 && (
             <div>
@@ -201,13 +233,13 @@ export default function ExchangePage() {
 
               <div className="space-y-6">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">
+                  <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
                     Modèle <span className="text-red-500">*</span>
                   </label>
                   <select
                     value={currentModel}
                     onChange={(e) => setCurrentModel(e.target.value as iPhoneModel)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-4 py-3 bg-neutral-100 border-0 rounded-xl focus:ring-2 focus:ring-brand-500 text-sm"
                   >
                     <option value="">Sélectionnez un modèle</option>
                     {iPhoneModels.map((model) => (
@@ -219,13 +251,13 @@ export default function ExchangePage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">
+                  <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
                     Capacité <span className="text-red-500">*</span>
                   </label>
                   <select
                     value={currentCapacity}
                     onChange={(e) => setCurrentCapacity(e.target.value as Capacity)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-4 py-3 bg-neutral-100 border-0 rounded-xl focus:ring-2 focus:ring-brand-500 text-sm"
                     disabled={!currentModel}
                   >
                     <option value="">Sélectionnez la capacité</option>
@@ -236,18 +268,18 @@ export default function ExchangePage() {
                     ))}
                   </select>
                   {currentModel && (
-                    <p className="text-xs text-gray-500 mt-1">Capacités disponibles pour {currentModel}</p>
+                    <p className="text-xs text-neutral-400 mt-1">Capacités disponibles pour {currentModel}</p>
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">
+                  <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
                     État général <span className="text-red-500">*</span>
                   </label>
                   <select
                     value={currentCondition}
                     onChange={(e) => setCurrentCondition(e.target.value as Condition)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-4 py-3 bg-neutral-100 border-0 rounded-xl focus:ring-2 focus:ring-brand-500 text-sm"
                   >
                     <option value="">Sélectionnez l'état</option>
                     {conditions.map((condition) => (
@@ -259,48 +291,48 @@ export default function ExchangePage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-3">
+                  <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-3">
                     État de l'écran <span className="text-red-500">*</span>
                   </label>
                   <div className="space-y-2">
-                    <label className="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
+                    <label className="flex items-center gap-3 p-3 border border-neutral-200 rounded-xl cursor-pointer hover:bg-neutral-100 transition-colors">
                       <input
                         type="radio"
                         name="screenStatus"
                         value="never_changed"
                         checked={screenStatus === "never_changed"}
                         onChange={(e) => setScreenStatus(e.target.value as "never_changed")}
-                        className="w-4 h-4 text-blue-600"
+                        className="w-4 h-4 text-brand-800"
                       />
-                      <span className="text-gray-700">Jamais changé / Bon état</span>
+                      <span className="text-gray-900 text-sm">Jamais changé / Bon état</span>
                     </label>
-                    <label className="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
+                    <label className="flex items-center gap-3 p-3 border border-neutral-200 rounded-xl cursor-pointer hover:bg-neutral-100 transition-colors">
                       <input
                         type="radio"
                         name="screenStatus"
                         value="changed"
                         checked={screenStatus === "changed"}
                         onChange={(e) => setScreenStatus(e.target.value as "changed")}
-                        className="w-4 h-4 text-blue-600"
+                        className="w-4 h-4 text-brand-800"
                       />
-                      <span className="text-gray-700">Écran changé</span>
+                      <span className="text-gray-900 text-sm">Écran changé</span>
                     </label>
-                    <label className="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
+                    <label className="flex items-center gap-3 p-3 border border-neutral-200 rounded-xl cursor-pointer hover:bg-neutral-100 transition-colors">
                       <input
                         type="radio"
                         name="screenStatus"
                         value="cracked"
                         checked={screenStatus === "cracked"}
                         onChange={(e) => setScreenStatus(e.target.value as "cracked")}
-                        className="w-4 h-4 text-blue-600"
+                        className="w-4 h-4 text-brand-800"
                       />
-                      <span className="text-gray-700">Fissuré</span>
+                      <span className="text-gray-900 text-sm">Fissuré</span>
                     </label>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">
+                  <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
                     État de la batterie (%) <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -310,63 +342,63 @@ export default function ExchangePage() {
                     value={batteryHealth}
                     onChange={(e) => setBatteryHealth(e.target.value)}
                     placeholder="Ex: 85"
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-4 py-3 bg-neutral-100 border-0 rounded-xl focus:ring-2 focus:ring-brand-500 text-sm"
                   />
-                  <p className="text-xs text-gray-500 mt-1">Vérifiez dans Réglages → Batterie → État de la batterie</p>
+                  <p className="text-xs text-neutral-400 mt-1">Vérifiez dans Réglages → Batterie → État de la batterie</p>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-3">
+                  <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-3">
                     Batterie changée ? <span className="text-red-500">*</span>
                   </label>
                   <div className="flex gap-4">
-                    <label className="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors flex-1">
+                    <label className="flex items-center gap-3 p-3 border border-neutral-200 rounded-xl cursor-pointer hover:bg-neutral-100 transition-colors flex-1">
                       <input
                         type="radio"
                         name="batteryReplaced"
                         checked={batteryReplaced === false}
                         onChange={() => setBatteryReplaced(false)}
-                        className="w-4 h-4 text-blue-600"
+                        className="w-4 h-4 text-brand-800"
                       />
-                      <span className="text-gray-700">Jamais changée</span>
+                      <span className="text-gray-900 text-sm">Jamais changée</span>
                     </label>
-                    <label className="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors flex-1">
+                    <label className="flex items-center gap-3 p-3 border border-neutral-200 rounded-xl cursor-pointer hover:bg-neutral-100 transition-colors flex-1">
                       <input
                         type="radio"
                         name="batteryReplaced"
                         checked={batteryReplaced === true}
                         onChange={() => setBatteryReplaced(true)}
-                        className="w-4 h-4 text-blue-600"
+                        className="w-4 h-4 text-brand-800"
                       />
-                      <span className="text-gray-700">Changée</span>
+                      <span className="text-gray-900 text-sm">Changée</span>
                     </label>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-3">
+                  <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-3">
                     Face ID fonctionne ? <span className="text-red-500">*</span>
                   </label>
                   <div className="flex gap-4">
-                    <label className="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors flex-1">
+                    <label className="flex items-center gap-3 p-3 border border-neutral-200 rounded-xl cursor-pointer hover:bg-neutral-100 transition-colors flex-1">
                       <input
                         type="radio"
                         name="faceIdWorking"
                         checked={faceIdWorking === true}
                         onChange={() => setFaceIdWorking(true)}
-                        className="w-4 h-4 text-blue-600"
+                        className="w-4 h-4 text-brand-800"
                       />
-                      <span className="text-gray-700">Fonctionne</span>
+                      <span className="text-gray-900 text-sm">Fonctionne</span>
                     </label>
-                    <label className="flex items-center gap-3 p-3 border rounded-lg cursor-pointer hover:bg-gray-50 transition-colors flex-1">
+                    <label className="flex items-center gap-3 p-3 border border-neutral-200 rounded-xl cursor-pointer hover:bg-neutral-100 transition-colors flex-1">
                       <input
                         type="radio"
                         name="faceIdWorking"
                         checked={faceIdWorking === false}
                         onChange={() => setFaceIdWorking(false)}
-                        className="w-4 h-4 text-blue-600"
+                        className="w-4 h-4 text-brand-800"
                       />
-                      <span className="text-gray-700">Ne fonctionne pas</span>
+                      <span className="text-gray-900 text-sm">Ne fonctionne pas</span>
                     </label>
                   </div>
                 </div>
@@ -384,13 +416,13 @@ export default function ExchangePage() {
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">
+                  <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
                     Modèle souhaité <span className="text-red-500">*</span>
                   </label>
                   <select
                     value={desiredModel}
                     onChange={(e) => setDesiredModel(e.target.value as iPhoneModel)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-4 py-3 bg-neutral-100 border-0 rounded-xl focus:ring-2 focus:ring-brand-500 text-sm"
                   >
                     <option value="">Sélectionnez un modèle</option>
                     {iPhoneModels.map((model) => (
@@ -402,13 +434,13 @@ export default function ExchangePage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">
+                  <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
                     Capacité souhaitée <span className="text-red-500">*</span>
                   </label>
                   <select
                     value={desiredCapacity}
                     onChange={(e) => setDesiredCapacity(e.target.value as Capacity)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-4 py-3 bg-neutral-100 border-0 rounded-xl focus:ring-2 focus:ring-brand-500 text-sm"
                     disabled={!desiredModel}
                   >
                     <option value="">Sélectionnez la capacité</option>
@@ -419,18 +451,18 @@ export default function ExchangePage() {
                     ))}
                   </select>
                   {desiredModel && (
-                    <p className="text-xs text-gray-500 mt-1">Capacités disponibles pour {desiredModel}</p>
+                    <p className="text-xs text-neutral-400 mt-1">Capacités disponibles pour {desiredModel}</p>
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">
+                  <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
                     État minimum accepté <span className="text-red-500">*</span>
                   </label>
                   <select
                     value={minCondition}
                     onChange={(e) => setMinCondition(e.target.value as Condition)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-4 py-3 bg-neutral-100 border-0 rounded-xl focus:ring-2 focus:ring-brand-500 text-sm"
                   >
                     <option value="">Sélectionnez l'état</option>
                     {conditions.map((condition) => (
@@ -442,7 +474,7 @@ export default function ExchangePage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">
+                  <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
                     Budget maximum à ajouter (CFA) - Optionnel
                   </label>
                   <input
@@ -450,9 +482,9 @@ export default function ExchangePage() {
                     value={maxBudget}
                     onChange={(e) => setMaxBudget(e.target.value)}
                     placeholder="Ex: 100000"
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-4 py-3 bg-neutral-100 border-0 rounded-xl focus:ring-2 focus:ring-brand-500 text-sm"
                   />
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p className="text-xs text-neutral-400 mt-1">
                     Montant maximum que vous êtes prêt à ajouter pour la différence
                   </p>
                 </div>
@@ -468,7 +500,7 @@ export default function ExchangePage() {
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">
+                  <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
                     Nom complet <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -476,23 +508,23 @@ export default function ExchangePage() {
                     value={clientName}
                     onChange={(e) => setClientName(e.target.value)}
                     placeholder="Votre nom"
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-4 py-3 bg-neutral-100 border-0 rounded-xl focus:ring-2 focus:ring-brand-500 text-sm"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">Email - Optionnel</label>
+                  <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">Email - Optionnel</label>
                   <input
                     type="email"
                     value={clientEmail}
                     onChange={(e) => setClientEmail(e.target.value)}
                     placeholder="votre@email.com"
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-4 py-3 bg-neutral-100 border-0 rounded-xl focus:ring-2 focus:ring-brand-500 text-sm"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">
+                  <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
                     Numéro WhatsApp <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -500,18 +532,18 @@ export default function ExchangePage() {
                     value={clientPhone}
                     onChange={(e) => setClientPhone(e.target.value)}
                     placeholder="+221 77 XXX XX XX"
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-4 py-3 bg-neutral-100 border-0 rounded-xl focus:ring-2 focus:ring-brand-500 text-sm"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-900 mb-2">
+                  <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
                     Ville <span className="text-red-500">*</span>
                   </label>
                   <select
                     value={clientCity}
                     onChange={(e) => setClientCity(e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-4 py-3 bg-neutral-100 border-0 rounded-xl focus:ring-2 focus:ring-brand-500 text-sm"
                   >
                     <option value="">Ex: Dakar</option>
                     {cities.map((city) => (
@@ -529,17 +561,17 @@ export default function ExchangePage() {
           {currentStep === 5 && (
             <div>
               <div className="text-center mb-6">
-                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <CheckCircle2 className="w-8 h-8 text-green-600" />
+                <div className="w-14 h-14 bg-green-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                  <CheckCircle2 className="w-7 h-7 text-green-600" />
                 </div>
-                <h2 className="text-2xl font-bold text-gray-900 mb-2">Récapitulatif</h2>
-                <p className="text-gray-600">Vérifiez vos informations avant envoi</p>
+                <h2 className="text-xl font-bold text-gray-900 mb-1">Récapitulatif</h2>
+                <p className="text-neutral-400 text-sm">Vérifiez vos informations avant envoi</p>
               </div>
 
-              <div className="space-y-6">
-                <div className="bg-gray-50 rounded-xl p-4">
-                  <h3 className="font-bold text-gray-900 mb-3">Mon iPhone actuel</h3>
-                  <div className="space-y-2 text-gray-700">
+              <div className="space-y-4">
+                <div className="bg-neutral-100 rounded-xl p-4">
+                  <h3 className="font-bold text-gray-900 text-sm mb-3">Mon iPhone actuel</h3>
+                  <div className="space-y-2 text-gray-700 text-sm">
                     <p className="font-medium">
                       {currentModel} {currentCapacity} - {currentCondition}
                     </p>
@@ -567,21 +599,21 @@ export default function ExchangePage() {
                   </div>
                 </div>
 
-                <div className="bg-gray-50 rounded-xl p-4">
-                  <h3 className="font-bold text-gray-900 mb-3">iPhone recherché</h3>
-                  <p className="text-gray-700">
+                <div className="bg-neutral-100 rounded-xl p-4">
+                  <h3 className="font-bold text-gray-900 text-sm mb-3">iPhone recherché</h3>
+                  <p className="text-sm text-gray-700">
                     {desiredModel} {desiredCapacity} - Minimum {minCondition}
                   </p>
                   {maxBudget && (
-                    <p className="text-sm text-gray-600 mt-1">
+                    <p className="text-xs text-neutral-400 mt-1">
                       Budget différence max : {Number.parseInt(maxBudget).toLocaleString()} CFA
                     </p>
                   )}
                 </div>
 
-                <div className="bg-gray-50 rounded-xl p-4">
-                  <h3 className="font-bold text-gray-900 mb-3">Mes coordonnées</h3>
-                  <div className="space-y-1 text-gray-700">
+                <div className="bg-neutral-100 rounded-xl p-4">
+                  <h3 className="font-bold text-gray-900 text-sm mb-3">Mes coordonnées</h3>
+                  <div className="space-y-1 text-sm text-gray-700">
                     <p>{clientName}</p>
                     {clientEmail && <p>{clientEmail}</p>}
                     <p>{clientPhone}</p>
@@ -597,7 +629,7 @@ export default function ExchangePage() {
             {currentStep > 1 && (
               <button
                 onClick={handleBack}
-                className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-50 transition-colors"
+                className="flex-1 px-6 py-3 border border-neutral-200 text-neutral-500 rounded-xl font-semibold hover:bg-neutral-100 transition-colors"
               >
                 Retour
               </button>
@@ -611,14 +643,14 @@ export default function ExchangePage() {
                   (currentStep === 3 && !canProceedStep3) ||
                   (currentStep === 4 && !canProceedStep4)
                 }
-                className="flex-1 px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
+                className="flex-1 px-6 py-3 bg-brand-800 text-white rounded-xl font-semibold hover:bg-brand-700 disabled:bg-neutral-200 disabled:text-neutral-400 disabled:cursor-not-allowed transition-all hover:shadow-lg hover:shadow-brand-800/20"
               >
                 Continuer
               </button>
             ) : (
               <button
                 onClick={handleSubmit}
-                className="flex-1 px-6 py-3 bg-green-500 text-white rounded-lg font-semibold hover:bg-green-600 transition-colors"
+                className="flex-1 px-6 py-3 bg-green-500 text-white rounded-xl font-semibold hover:bg-green-600 transition-all hover:shadow-lg hover:shadow-green-500/20"
               >
                 Envoyer ma demande
               </button>

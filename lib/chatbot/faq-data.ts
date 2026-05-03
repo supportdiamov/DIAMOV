@@ -130,9 +130,9 @@ export const faqData: FAQItem[] = [
   // General
   {
     id: "what-is-senttechtrade",
-    question: "C'est quoi SenTechTrade ?",
+    question: "C'est quoi DIAMOV ?",
     answer:
-      "SenTechTrade est la marketplace de confiance pour acheter et échanger des iPhone au Sénégal. Nous connectons acheteurs et vendeurs vérifiés via WhatsApp pour des transactions simples et sécurisées.",
+      "DIAMOV est la marketplace de confiance pour acheter et échanger des iPhone au Sénégal. Nous connectons acheteurs et vendeurs vérifiés via WhatsApp pour des transactions simples et sécurisées.",
     category: "general",
     keywords: ["senttechtrade", "c'est quoi", "plateforme", "marketplace"],
   },

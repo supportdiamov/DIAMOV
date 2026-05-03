@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { prisma } from "@/lib/prisma"
 
 export async function POST(request: Request) {
   try {
@@ -6,56 +7,67 @@ export async function POST(request: Request) {
 
     const { userId, shopName, whatsapp, city, address, description, proofPhotos } = body
 
-    // Validate required fields
-    if (!shopName || !whatsapp || !city) {
+    if (!userId || !shopName || !whatsapp || !city) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
     }
 
-    // In a real app, this would save to database
-    const application = {
-      id: `app-${Date.now()}`,
-      userId: userId || `user-${Date.now()}`,
-      shopName,
-      whatsapp,
-      city,
-      address,
-      description,
-      proofPhotos: proofPhotos || [],
-      status: "PENDING_REVIEW",
-      createdAt: new Date(),
+    // Prevent duplicate pending or approved applications for the same user
+    const existing = await prisma.sellerApplication.findFirst({
+      where: {
+        userId,
+        status: { in: ["PENDING_REVIEW", "APPROVED"] },
+      },
+    })
+    if (existing) {
+      return NextResponse.json(
+        {
+          error: existing.status === "APPROVED"
+            ? "Vous êtes déjà vendeur sur la plateforme"
+            : "Une candidature est déjà en cours d'examen",
+        },
+        { status: 409 }
+      )
     }
 
-    console.log("[v0] Seller application created:", application)
-
-    // In a real app, you might also:
-    // - Send notification to admin
-    // - Send confirmation email to applicant
+    const application = await prisma.sellerApplication.create({
+      data: {
+        userId,
+        shopName,
+        whatsapp,
+        city,
+        address,
+        description,
+        proofPhotos: proofPhotos || [],
+        status: "PENDING_REVIEW",
+      },
+      include: { user: true },
+    })
 
     return NextResponse.json({ success: true, application }, { status: 201 })
   } catch (error) {
-    console.error("[v0] Error creating seller application:", error)
+    console.error("Error creating seller application:", error)
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    // In a real app, this would query the database
-    // For now, return mock data
-    const mockApplications = [
-      {
-        id: "1",
-        shopName: "Tech Store Dakar",
-        whatsapp: "+221 77 999 88 77",
-        city: "Dakar",
-        status: "PENDING_REVIEW",
-        createdAt: new Date("2025-01-28"),
-      },
-    ]
+    const { searchParams } = new URL(request.url)
+    const status = searchParams.get("status")
+    const userId = searchParams.get("userId")
 
-    return NextResponse.json({ applications: mockApplications })
+    const applications = await prisma.sellerApplication.findMany({
+      where: {
+        ...(status && { status: status as any }),
+        ...(userId && { userId }),
+      },
+      include: { user: true },
+      orderBy: { createdAt: "desc" },
+    })
+
+    return NextResponse.json({ applications })
   } catch (error) {
-    console.error("[v0] Error fetching applications:", error)
+    console.error("Error fetching applications:", error)
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
 }

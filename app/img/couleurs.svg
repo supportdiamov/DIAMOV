@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Calque_2" data-name="Calque 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 687.15 169.73">
+  <defs>
+    <style>
+      .cls-1, .cls-2, .cls-3 {
+        letter-spacing: .05em;
+      }
+
+      .cls-4 {
+        letter-spacing: .02em;
+      }
+
+      .cls-5 {
+        fill: #f7f7f7;
+      }
+
+      .cls-6 {
+        fill: #f90;
+      }
+
+      .cls-7 {
+        fill: #ffc164;
+      }
+
+      .cls-8 {
+        fill: #cacaca;
+      }
+
+      .cls-9 {
+        fill: #1b4d98;
+      }
+
+      .cls-10 {
+        fill: #4b91e2;
+      }
+
+      .cls-11, .cls-2, .cls-3 {
+        font-family: Inter-Light, Inter;
+        font-size: 17.93px;
+        font-weight: 300;
+      }
+
+      .cls-3 {
+        fill: #fff;
+      }
+    </style>
+  </defs>
+  <g id="Calque_1-2" data-name="Calque 1">
+    <rect class="cls-9" width="131" height="169.73" rx="38.68" ry="38.68"/>
+    <rect class="cls-10" x="111.23" width="131" height="169.73" rx="38.68" ry="38.68"/>
+    <rect class="cls-7" x="222.46" width="131" height="169.73" rx="38.68" ry="38.68"/>
+    <rect class="cls-6" x="333.69" width="131" height="169.73" rx="38.68" ry="38.68"/>
+    <rect class="cls-8" x="444.91" width="131" height="169.73" rx="38.68" ry="38.68"/>
+    <rect class="cls-5" x="556.14" width="131" height="169.73" rx="38.68" ry="38.68"/>
+    <text class="cls-3" transform="translate(65.63 123.86) rotate(-90)"><tspan x="0" y="0">#1B4D98</tspan></text>
+    <text class="cls-3" transform="translate(176.63 122.64) rotate(-90)"><tspan x="0" y="0">#4B91E2</tspan></text>
+    <text class="cls-3" transform="translate(287.63 123.19) rotate(-90)"><tspan x="0" y="0">#FFC164</tspan></text>
+    <text class="cls-3" transform="translate(398.63 123.53) rotate(-90)"><tspan x="0" y="0">#FF9900</tspan></text>
+    <text class="cls-11" transform="translate(509.63 127.97) rotate(-90)"><tspan class="cls-1" x="0" y="0">#C</tspan><tspan class="cls-4" x="26.14" y="0">A</tspan><tspan class="cls-1" x="38.19" y="0">C</tspan><tspan class="cls-4" x="52.11" y="0">A</tspan><tspan class="cls-1" x="64.16" y="0">CA</tspan></text>
+    <text class="cls-2" transform="translate(620.63 122.03) rotate(-90)"><tspan x="0" y="0">#F7F7F7</tspan></text>
+  </g>
+</svg>
