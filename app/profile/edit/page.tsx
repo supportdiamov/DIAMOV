@@ -7,6 +7,7 @@ import { Footer } from "@/components/footer"
 import { ArrowLeft, Save } from "lucide-react"
 import Link from "next/link"
 import { getCurrentUser, updateUser } from "@/lib/auth"
+import { cities } from "@/lib/data"
 import type { User } from "@/lib/types"
 
 export default function EditProfilePage() {
@@ -79,11 +80,11 @@ export default function EditProfilePage() {
       const { user: updatedUser } = await res.json()
 
       // Update local session
-      const sessionStr = localStorage.getItem("session")
+      const sessionStr = localStorage.getItem("sentech_auth")
       if (sessionStr) {
         const session = JSON.parse(sessionStr)
         session.user = { ...session.user, ...updatedUser }
-        localStorage.setItem("session", JSON.stringify(session))
+        localStorage.setItem("sentech_auth", JSON.stringify(session))
       }
 
       alert("Profil mis à jour avec succès")
@@ -159,13 +160,16 @@ export default function EditProfilePage() {
 
               <div>
                 <label className="block text-sm font-semibold text-gray-900 mb-2">Ville</label>
-                <input
-                  type="text"
+                <select
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  placeholder="Ex: Dakar"
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
+                >
+                  <option value="">Sélectionnez votre ville</option>
+                  {cities.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
               </div>
             </div>
           </div>

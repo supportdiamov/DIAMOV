@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { login, register } from "@/lib/auth"
+import { cities } from "@/lib/data"
 
 export default function LoginPage() {
   const router = useRouter()
@@ -15,6 +16,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("")
   const [name, setName] = useState("")
   const [phone, setPhone] = useState("")
+  const [city, setCity] = useState("")
   const [isSeller, setIsSeller] = useState(false)
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
@@ -43,7 +45,7 @@ export default function LoginPage() {
         setLoading(false)
       }
     } else {
-      if (!name || !phone) {
+      if (!name || !phone || !city) {
         setError("Veuillez remplir tous les champs")
         setLoading(false)
         return
@@ -54,6 +56,7 @@ export default function LoginPage() {
         password,
         name,
         phone,
+        city,
         isSeller,
       })
 
@@ -149,6 +152,23 @@ export default function LoginPage() {
                   placeholder="+221 77 123 45 67"
                   className="w-full px-4 py-3 bg-neutral-100 border-0 rounded-xl focus:ring-2 focus:ring-brand-500 text-sm"
                 />
+              </div>
+            )}
+
+            {authMode === "register" && (
+              <div>
+                <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">Ville</label>
+                <select
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  required={authMode === "register"}
+                  className="w-full px-4 py-3 bg-neutral-100 border-0 rounded-xl focus:ring-2 focus:ring-brand-500 text-sm"
+                >
+                  <option value="">Sélectionnez votre ville</option>
+                  {cities.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
               </div>
             )}
 
