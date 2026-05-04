@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
-import { Users, Package, MessageSquare, AlertCircle, LogOut, Check, X, Eye, Store, MapPin, Phone, ShieldCheck, Ban, RotateCcw, Trash2, Zap, Flag, Image } from "lucide-react"
+import { Users, Package, MessageSquare, AlertCircle, LogOut, Check, X, Eye, Store, MapPin, Phone, ShieldCheck, Ban, RotateCcw, Trash2, Zap, Flag, Image, RefreshCw, Mail } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { formatPrice, formatDate } from "@/lib/utils"
@@ -36,14 +36,31 @@ interface Report {
   seller?: Seller
 }
 
+interface User {
+  id: string
+  name: string
+  email: string
+  phone: string
+  city: string
+  role: "ADMIN" | "SELLER" | "CLIENT"
+  createdAt: string
+  seller?: {
+    id: string
+    shopName: string
+    verified: boolean
+    suspended: boolean
+  }
+}
+
 export default function AdminDashboardPage() {
   const router = useRouter()
-  const [activeTab, setActiveTab] = useState<"applications" | "sellers" | "listings" | "leads" | "reports">("applications")
+  const [activeTab, setActiveTab] = useState<"applications" | "sellers" | "users" | "listings" | "leads" | "reports">("applications")
   const [currentUser, setCurrentUser] = useState<ReturnType<typeof getCurrentUser>>(null)
   const [allListings, setAllListings] = useState<Listing[]>([])
   const [allLeads, setAllLeads] = useState<Lead[]>([])
   const [applications, setApplications] = useState<SellerApplication[]>([])
   const [sellers, setSellers] = useState<Seller[]>([])
+  const [allUsers, setAllUsers] = useState<User[]>([])
   const [reports, setReports] = useState<Report[]>([])
   const [showPhotosModal, setShowPhotosModal] = useState<string[] | null>(null)
 
@@ -53,6 +70,7 @@ export default function AdminDashboardPage() {
     fetch("/api/reports").then(r => r.json()).then(d => setReports(d.reports || [])).catch(console.error)
     fetch("/api/seller-applications?status=PENDING_REVIEW").then(r => r.json()).then(d => setApplications(d.applications || [])).catch(console.error)
     fetch("/api/sellers").then(r => r.json()).then(d => setSellers(d.sellers || [])).catch(console.error)
+    fetch("/api/users").then(r => r.json()).then(d => setAllUsers(d.users || [])).catch(console.error)
   }
 
   useEffect(() => {
@@ -228,9 +246,12 @@ export default function AdminDashboardPage() {
 
   const pendingReportsCount = reports.filter((r) => r.status === "PENDING").length
 
+  const generalExchangeLeads = allLeads.filter(l => l.type === "EXCHANGE" && !l.sellerId)
+  
   const tabs = [
     { id: "applications" as const, label: "Candidatures", icon: AlertCircle, count: applications.length },
     { id: "sellers" as const, label: "Vendeurs", icon: Store, count: sellers.length },
+    { id: "users" as const, label: "Utilisateurs", icon: Users, count: allUsers.length },
     { id: "listings" as const, label: "Annonces", icon: Package, count: allListings.length },
     { id: "leads" as const, label: "Leads", icon: MessageSquare, count: allLeads.length },
     { id: "reports" as const, label: "Signalements", icon: Flag, count: pendingReportsCount },
@@ -481,6 +502,74 @@ export default function AdminDashboardPage() {
               </div>
             )}
 
+            {/* Users Tab */}
+            {activeTab === "users" && (
+              <div>
+                {allUsers.length === 0 ? (
+                  <div className="text-center py-16">
+                    <div className="w-14 h-14 bg-neutral-200 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                      <Users className="w-7 h-7 text-neutral-400" />
+                    </div>
+                    <p className="text-gray-900 font-semibold mb-2">Aucun utilisateur</p>
+                    <p className="text-neutral-400 text-sm">Les utilisateurs apparaîtront ici</p>
+                  </div>
+                ) : (
+                  <div>
+                    <div className="flex gap-2 mb-4">
+                      <span className="px-3 py-1.5 bg-brand-50 text-brand-800 rounded-lg text-xs font-medium">
+                        Total: {allUsers.length}
+                      </span>
+                      <span className="px-3 py-1.5 bg-green-50 text-green-700 rounded-lg text-xs font-medium">
+                        Vendeurs: {allUsers.filter(u => u.role === "SELLER").length}
+                      </span>
+                      <span className="px-3 py-1.5 bg-orange-50 text-orange-500 rounded-lg text-xs font-medium">
+                        Clients: {allUsers.filter(u => u.role === "CLIENT").length}
+                      </span>
+                      <span className="px-3 py-1.5 bg-purple-50 text-purple-600 rounded-lg text-xs font-medium">
+                        Admins: {allUsers.filter(u => u.role === "ADMIN").length}
+                      </span>
+                    </div>
+                    <div className="space-y-2">
+                      {allUsers.map((user) => (
+                        <div key={user.id} className="border border-neutral-200 rounded-xl p-4 hover:border-brand-200 transition-all">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm shrink-0 ${
+                                user.role === "ADMIN" ? "bg-purple-600" : user.role === "SELLER" ? "bg-brand-800" : "bg-neutral-400"
+                              }`}>
+                                {user.name?.charAt(0) || "?"}
+                              </div>
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <h3 className="font-semibold text-gray-900 text-sm">{user.name}</h3>
+                                  <span className={`px-2 py-0.5 text-[11px] font-semibold rounded-lg ${
+                                    user.role === "ADMIN" ? "bg-purple-50 text-purple-600" : 
+                                    user.role === "SELLER" ? "bg-green-50 text-green-700" : 
+                                    "bg-neutral-100 text-neutral-500"
+                                  }`}>
+                                    {user.role === "ADMIN" ? "Admin" : user.role === "SELLER" ? "Vendeur" : "Client"}
+                                  </span>
+                                  {user.seller?.shopName && (
+                                    <span className="text-xs text-brand-600">({user.seller.shopName})</span>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-3 mt-0.5 text-xs text-neutral-400">
+                                  <span className="flex items-center gap-1"><Mail className="w-3 h-3" />{user.email}</span>
+                                  <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{user.phone}</span>
+                                  <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{user.city}</span>
+                                </div>
+                              </div>
+                            </div>
+                            <span className="text-xs text-neutral-300">{formatDate(user.createdAt)}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Listings Tab */}
             {activeTab === "listings" && (
               <div>
@@ -576,6 +665,20 @@ export default function AdminDashboardPage() {
             {/* Leads Tab */}
             {activeTab === "leads" && (
               <div>
+                {/* Alerte pour les demandes générales d'échange */}
+                {generalExchangeLeads.length > 0 && (
+                  <div className="mb-4 p-4 bg-orange-50 border border-orange-200 rounded-xl">
+                    <div className="flex items-center gap-2 text-orange-600 font-semibold text-sm mb-2">
+                      <RefreshCw className="w-4 h-4" />
+                      {generalExchangeLeads.length} demande(s) d'échange générale(s) à traiter
+                    </div>
+                    <p className="text-xs text-orange-500">
+                      Ces demandes viennent du bouton "Demander un échange" du header et n'ont pas de vendeur assigné. 
+                      Vous devez les transmettre aux vendeurs appropriés.
+                    </p>
+                  </div>
+                )}
+                
                 {allLeads.length === 0 ? (
                   <div className="text-center py-16">
                     <div className="w-14 h-14 bg-neutral-200 rounded-2xl flex items-center justify-center mx-auto mb-4">
@@ -586,41 +689,71 @@ export default function AdminDashboardPage() {
                   </div>
                 ) : (
                   <div className="overflow-x-auto -mx-6">
-                    <table className="w-full min-w-[600px]">
+                    <table className="w-full min-w-[700px]">
                       <thead>
                         <tr className="border-b border-neutral-200">
                           <th className="px-6 py-3 text-left text-[11px] font-semibold text-neutral-400 uppercase tracking-wider">Date</th>
                           <th className="px-4 py-3 text-left text-[11px] font-semibold text-neutral-400 uppercase tracking-wider">Type</th>
                           <th className="px-4 py-3 text-left text-[11px] font-semibold text-neutral-400 uppercase tracking-wider">Client</th>
-                          <th className="px-4 py-3 text-left text-[11px] font-semibold text-neutral-400 uppercase tracking-wider">Annonce</th>
+                          <th className="px-4 py-3 text-left text-[11px] font-semibold text-neutral-400 uppercase tracking-wider">Détails</th>
+                          <th className="px-4 py-3 text-left text-[11px] font-semibold text-neutral-400 uppercase tracking-wider">Vendeur</th>
                           <th className="px-4 py-3 text-left text-[11px] font-semibold text-neutral-400 uppercase tracking-wider">Statut</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-neutral-100">
-                        {allLeads.map((lead) => (
-                          <tr key={lead.id} className="hover:bg-neutral-100/50 transition-colors">
-                            <td className="px-6 py-3 text-xs text-neutral-400">{formatDate(new Date(lead.createdAt))}</td>
-                            <td className="px-4 py-3">
-                              <span className={`px-2.5 py-0.5 rounded-lg text-[11px] font-semibold ${
-                                lead.type === "BUY" ? "bg-brand-50 text-brand-800" : "bg-green-50 text-green-700"
-                              }`}>
-                                {lead.type === "BUY" ? "Achat" : "Échange"}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3">
-                              <div className="text-sm font-medium text-gray-900">{lead.clientName}</div>
-                              <div className="text-xs text-neutral-400">{lead.clientPhone}</div>
-                            </td>
-                            <td className="px-4 py-3 text-xs text-neutral-500">{lead.listing?.title || "—"}</td>
-                            <td className="px-4 py-3">
-                              <span className={`px-2.5 py-0.5 rounded-lg text-[11px] font-semibold ${
-                                lead.status === "NEW" ? "bg-orange-100 text-orange-600" : "bg-neutral-100 text-neutral-400"
-                              }`}>
-                                {lead.status === "NEW" ? "Nouveau" : "Répondu"}
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
+                        {allLeads.map((lead) => {
+                          const isGeneralExchange = lead.type === "EXCHANGE" && !lead.sellerId
+                          const exchangeDetails = lead.exchangeDetails as { currentModel?: string; currentCapacity?: string; desiredModel?: string; desiredCapacity?: string } | null
+                          return (
+                            <tr key={lead.id} className={`hover:bg-neutral-100/50 transition-colors ${isGeneralExchange ? "bg-orange-50/50" : ""}`}>
+                              <td className="px-6 py-3 text-xs text-neutral-400">{formatDate(new Date(lead.createdAt))}</td>
+                              <td className="px-4 py-3">
+                                <div className="flex items-center gap-1.5">
+                                  <span className={`px-2.5 py-0.5 rounded-lg text-[11px] font-semibold ${
+                                    lead.type === "BUY" ? "bg-brand-50 text-brand-800" : "bg-green-50 text-green-700"
+                                  }`}>
+                                    {lead.type === "BUY" ? "Achat" : "Échange"}
+                                  </span>
+                                  {isGeneralExchange && (
+                                    <span className="px-2 py-0.5 bg-orange-100 text-orange-600 rounded-lg text-[10px] font-semibold">
+                                      Général
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+                              <td className="px-4 py-3">
+                                <div className="text-sm font-medium text-gray-900">{lead.clientName}</div>
+                                <div className="text-xs text-neutral-400">{lead.clientPhone} • {lead.clientCity}</div>
+                              </td>
+                              <td className="px-4 py-3 text-xs">
+                                {lead.listing?.title ? (
+                                  <span className="text-neutral-500">{lead.listing.title}</span>
+                                ) : exchangeDetails ? (
+                                  <div className="text-neutral-500">
+                                    <div><span className="font-medium">A :</span> {exchangeDetails.currentModel} {exchangeDetails.currentCapacity}</div>
+                                    <div><span className="font-medium">Veut :</span> {exchangeDetails.desiredModel} {exchangeDetails.desiredCapacity}</div>
+                                  </div>
+                                ) : (
+                                  <span className="text-neutral-300">—</span>
+                                )}
+                              </td>
+                              <td className="px-4 py-3 text-xs">
+                                {lead.seller?.shopName ? (
+                                  <span className="text-neutral-500">{lead.seller.shopName}</span>
+                                ) : (
+                                  <span className="text-orange-500 font-medium">À assigner</span>
+                                )}
+                              </td>
+                              <td className="px-4 py-3">
+                                <span className={`px-2.5 py-0.5 rounded-lg text-[11px] font-semibold ${
+                                  lead.status === "NEW" ? "bg-orange-100 text-orange-600" : "bg-neutral-100 text-neutral-400"
+                                }`}>
+                                  {lead.status === "NEW" ? "Nouveau" : "Répondu"}
+                                </span>
+                              </td>
+                            </tr>
+                          )
+                        })}
                       </tbody>
                     </table>
                   </div>
