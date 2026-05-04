@@ -9,15 +9,16 @@ export async function POST(request: Request) {
     const { type, listingId, sellerId, clientName, clientEmail, clientPhone, clientCity, message, exchangeDetails } =
       body
 
-    if (!type || !listingId || !sellerId || !clientName || !clientPhone || !clientCity) {
+    // listingId et sellerId sont optionnels pour les demandes générales d'échange
+    if (!type || !clientName || !clientPhone || !clientCity) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
     }
 
     const lead = await prisma.lead.create({
       data: {
         type,
-        listingId,
-        sellerId,
+        listingId: listingId || null,
+        sellerId: sellerId || null,
         clientName,
         clientEmail,
         clientPhone,
