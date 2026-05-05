@@ -23,55 +23,68 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    e.stopPropagation()
     setError("")
     setLoading(true)
 
-    if (authMode === "login") {
-      const result = await login(email, password)
+    try {
+      if (authMode === "login") {
+        const result = await login(email, password)
 
-      if (result.success && result.session) {
-        window.dispatchEvent(new Event("auth-change"))
+        if (result.success && result.session) {
+          window.dispatchEvent(new Event("auth-change"))
 
-        const user = result.session.user
-        if (user.role === "ADMIN") {
-          router.push("/admin")
-        } else if (user.role === "SELLER") {
-          router.push("/seller/dashboard")
+          const user = result.session.user
+          if (user.role === "ADMIN") {
+            router.push("/admin")
+          } else if (user.role === "SELLER") {
+            router.push("/seller/dashboard")
+          } else {
+            router.push("/")
+          }
         } else {
-          router.push("/")
+          setError(result.error || "Erreur de connexion")
+          setLoading(false)
         }
       } else {
-        setError(result.error || "Erreur de connexion")
-        setLoading(false)
-      }
-    } else {
-      if (!name || !phone || !city) {
-        setError("Veuillez remplir tous les champs")
-        setLoading(false)
-        return
-      }
-
-      const result = await register({
-        email,
-        password,
-        name,
-        phone,
-        city,
-        isSeller,
-      })
-
-      if (result.success && result.session) {
-        window.dispatchEvent(new Event("auth-change"))
-
-        if (isSeller) {
-          router.push("/seller/apply")
-        } else {
-          router.push("/")
+        if (!name || !phone || !city || !email || !password) {
+          setError("Veuillez remplir tous les champs")
+          setLoading(false)
+          return
         }
-      } else {
-        setError(result.error || "Erreur d'inscription")
-        setLoading(false)
+
+        if (password.length < 6) {
+          setError("Le mot de passe doit contenir au moins 6 caractères")
+          setLoading(false)
+          return
+        }
+
+        const result = await register({
+          email,
+          password,
+          name,
+          phone,
+          city,
+          isSeller,
+        })
+
+        if (result.success && result.session) {
+          window.dispatchEvent(new Event("auth-change"))
+
+          if (isSeller) {
+            router.push("/seller/apply")
+          } else {
+            router.push("/")
+          }
+        } else {
+          setError(result.error || "Erreur d'inscription")
+          setLoading(false)
+        }
       }
+    } catch (err) {
+      console.error("Auth error:", err)
+      setError("Une erreur est survenue. Veuillez réessayer.")
+      setLoading(false)
     }
   }
 

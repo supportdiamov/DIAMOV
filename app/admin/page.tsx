@@ -218,6 +218,17 @@ export default function AdminDashboardPage() {
     } catch { alert("Erreur") }
   }
 
+  const handleToggleVerified = async (sellerId: string, currentVerified: boolean) => {
+    try {
+      await fetch(`/api/sellers/${sellerId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ verified: !currentVerified }),
+      })
+      setSellers((prev) => prev.map((s) => s.id === sellerId ? { ...s, verified: !currentVerified } : s))
+    } catch { alert("Erreur") }
+  }
+
   const handleDeleteSeller = async (sellerId: string) => {
     if (!confirm("Supprimer définitivement ce vendeur et toutes ses annonces ?")) return
     try {
@@ -476,6 +487,15 @@ export default function AdminDashboardPage() {
                               <Eye className="w-3 h-3" />
                               Profil
                             </Link>
+                            <button onClick={() => handleToggleVerified(seller.id, seller.verified)}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors ${
+                                seller.verified 
+                                  ? "bg-orange-50 text-orange-600 hover:bg-orange-100" 
+                                  : "bg-green-50 text-green-600 hover:bg-green-100"
+                              }`}>
+                              <ShieldCheck className="w-3 h-3" />
+                              {seller.verified ? "Retirer badge" : "Certifier"}
+                            </button>
                             {!seller.suspended ? (
                               <button onClick={() => handleSuspendSeller(seller.id)}
                                 className="px-3 py-1.5 bg-yellow-50 text-yellow-600 rounded-lg text-xs font-medium hover:bg-yellow-100 flex items-center gap-1 transition-colors">

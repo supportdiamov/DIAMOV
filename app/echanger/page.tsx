@@ -709,10 +709,12 @@ export default function ExchangePage() {
               </button>
             ) : (
               <button
+                type="button"
                 onClick={handleSubmit}
-                className="flex-1 px-6 py-3 bg-green-500 text-white rounded-xl font-semibold hover:bg-green-600 transition-all hover:shadow-lg hover:shadow-green-500/20"
+                disabled={submitting}
+                className="flex-1 px-6 py-3 bg-green-500 text-white rounded-xl font-semibold hover:bg-green-600 disabled:bg-neutral-300 disabled:cursor-not-allowed transition-all hover:shadow-lg hover:shadow-green-500/20"
               >
-                Envoyer ma demande
+                {submitting ? "Envoi en cours..." : "Envoyer ma demande"}
               </button>
             )}
           </div>
