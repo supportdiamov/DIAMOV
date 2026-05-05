@@ -29,6 +29,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/blog" className="text-brand-300 hover:text-white transition-colors">
+                  Blog
+                </Link>
+              </li>
+              <li>
                 <Link href="/seller/apply" className="text-brand-300 hover:text-white transition-colors">
                   Devenir vendeur
                 </Link>

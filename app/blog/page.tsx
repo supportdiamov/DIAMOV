@@ -1,19 +1,43 @@
+"use client"
+
+import { useState, useEffect } from "react"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
-import { prisma } from "@/lib/prisma"
 import Link from "next/link"
 import { Calendar, ArrowRight } from "lucide-react"
 
-export default async function BlogPage() {
-  let posts: any[] = []
-  
-  try {
-    posts = await prisma.blogPost.findMany({
-      where: { published: true },
-      orderBy: { createdAt: "desc" },
-    })
-  } catch {
-    // Table might not exist yet
+interface BlogPost {
+  id: string
+  title: string
+  slug: string
+  excerpt: string
+  coverImage?: string
+  published: boolean
+  createdAt: string
+}
+
+export default function BlogPage() {
+  const [posts, setPosts] = useState<BlogPost[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetch("/api/blog")
+      .then((res) => res.json())
+      .then((data) => setPosts(data.posts || []))
+      .catch(console.error)
+      .finally(() => setLoading(false))
+  }, [])
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-neutral-100">
+        <Header />
+        <div className="max-w-4xl mx-auto px-4 py-12 text-center">
+          <p className="text-neutral-400">Chargement...</p>
+        </div>
+        <Footer />
+      </div>
+    )
   }
 
   return (

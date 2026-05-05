@@ -1,29 +1,56 @@
+"use client"
+
+import { useState, useEffect } from "react"
+import { useParams, useRouter } from "next/navigation"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
-import { prisma } from "@/lib/prisma"
 import Link from "next/link"
 import { Calendar, ArrowLeft } from "lucide-react"
-import { notFound } from "next/navigation"
 
-interface Props {
-  params: Promise<{ slug: string }>
+interface BlogPost {
+  id: string
+  title: string
+  slug: string
+  excerpt: string
+  content: string
+  coverImage?: string
+  published: boolean
+  createdAt: string
 }
 
-export default async function BlogPostPage({ params }: Props) {
-  const { slug } = await params
+export default function BlogPostPage() {
+  const params = useParams()
+  const router = useRouter()
+  const slug = params.slug as string
+  
+  const [post, setPost] = useState<BlogPost | null>(null)
+  const [loading, setLoading] = useState(true)
 
-  let post: any = null
+  useEffect(() => {
+    fetch(`/api/blog/by-slug/${slug}`)
+      .then((res) => {
+        if (!res.ok) throw new Error("Not found")
+        return res.json()
+      })
+      .then((data) => setPost(data.post))
+      .catch(() => router.push("/blog"))
+      .finally(() => setLoading(false))
+  }, [slug, router])
 
-  try {
-    post = await prisma.blogPost.findUnique({
-      where: { slug, published: true },
-    })
-  } catch {
-    // Table might not exist yet
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-neutral-100">
+        <Header />
+        <div className="max-w-3xl mx-auto px-4 py-12 text-center">
+          <p className="text-neutral-400">Chargement...</p>
+        </div>
+        <Footer />
+      </div>
+    )
   }
 
   if (!post) {
-    notFound()
+    return null
   }
 
   return (
