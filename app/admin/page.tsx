@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
-import { Users, Package, MessageSquare, AlertCircle, LogOut, Check, X, Eye, Store, MapPin, Phone, ShieldCheck, Ban, RotateCcw, Trash2, Zap, Flag, Image, RefreshCw, Mail } from "lucide-react"
+import { Users, Package, MessageSquare, AlertCircle, LogOut, Check, X, Eye, Store, MapPin, Phone, ShieldCheck, Ban, RotateCcw, Trash2, Zap, Flag, Image, RefreshCw, Mail, FileText, Plus, Pencil } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { formatPrice, formatDate } from "@/lib/utils"
@@ -52,9 +52,20 @@ interface User {
   }
 }
 
+interface BlogPost {
+  id: string
+  title: string
+  slug: string
+  excerpt: string
+  content: string
+  coverImage?: string
+  published: boolean
+  createdAt: string
+}
+
 export default function AdminDashboardPage() {
   const router = useRouter()
-  const [activeTab, setActiveTab] = useState<"applications" | "sellers" | "users" | "listings" | "leads" | "reports">("applications")
+  const [activeTab, setActiveTab] = useState<"applications" | "sellers" | "users" | "listings" | "leads" | "reports" | "blog">("applications")
   const [currentUser, setCurrentUser] = useState<ReturnType<typeof getCurrentUser>>(null)
   const [allListings, setAllListings] = useState<Listing[]>([])
   const [allLeads, setAllLeads] = useState<Lead[]>([])
@@ -62,7 +73,18 @@ export default function AdminDashboardPage() {
   const [sellers, setSellers] = useState<Seller[]>([])
   const [allUsers, setAllUsers] = useState<User[]>([])
   const [reports, setReports] = useState<Report[]>([])
+  const [blogPosts, setBlogPosts] = useState<BlogPost[]>([])
   const [showPhotosModal, setShowPhotosModal] = useState<string[] | null>(null)
+  
+  // Blog form state
+  const [showBlogForm, setShowBlogForm] = useState(false)
+  const [editingPost, setEditingPost] = useState<BlogPost | null>(null)
+  const [blogTitle, setBlogTitle] = useState("")
+  const [blogExcerpt, setBlogExcerpt] = useState("")
+  const [blogContent, setBlogContent] = useState("")
+  const [blogCoverImage, setBlogCoverImage] = useState("")
+  const [blogPublished, setBlogPublished] = useState(false)
+  const [savingBlog, setSavingBlog] = useState(false)
 
   const fetchData = () => {
     fetch("/api/listings?allStatuses=true").then(r => r.json()).then(d => setAllListings(d.listings || [])).catch(console.error)
@@ -71,6 +93,7 @@ export default function AdminDashboardPage() {
     fetch("/api/seller-applications?status=PENDING_REVIEW").then(r => r.json()).then(d => setApplications(d.applications || [])).catch(console.error)
     fetch("/api/sellers").then(r => r.json()).then(d => setSellers(d.sellers || [])).catch(console.error)
     fetch("/api/users").then(r => r.json()).then(d => setAllUsers(d.users || [])).catch(console.error)
+    fetch("/api/blog?all=true").then(r => r.json()).then(d => setBlogPosts(d.posts || [])).catch(console.error)
   }
 
   useEffect(() => {
@@ -258,6 +281,84 @@ export default function AdminDashboardPage() {
   const pendingReportsCount = reports.filter((r) => r.status === "PENDING").length
 
   const generalExchangeLeads = allLeads.filter(l => l.type === "EXCHANGE" && !l.sellerId)
+
+  // Blog management
+  const resetBlogForm = () => {
+    setEditingPost(null)
+    setBlogTitle("")
+    setBlogExcerpt("")
+    setBlogContent("")
+    setBlogCoverImage("")
+    setBlogPublished(false)
+    setShowBlogForm(false)
+  }
+
+  const handleEditBlogPost = (post: BlogPost) => {
+    setEditingPost(post)
+    setBlogTitle(post.title)
+    setBlogExcerpt(post.excerpt)
+    setBlogContent(post.content)
+    setBlogCoverImage(post.coverImage || "")
+    setBlogPublished(post.published)
+    setShowBlogForm(true)
+  }
+
+  const handleSaveBlogPost = async () => {
+    if (!blogTitle || !blogExcerpt || !blogContent) {
+      alert("Veuillez remplir tous les champs obligatoires")
+      return
+    }
+    setSavingBlog(true)
+    try {
+      if (editingPost) {
+        await fetch(`/api/blog/${editingPost.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: blogTitle,
+            excerpt: blogExcerpt,
+            content: blogContent,
+            coverImage: blogCoverImage || null,
+            published: blogPublished,
+          }),
+        })
+      } else {
+        await fetch("/api/blog", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: blogTitle,
+            excerpt: blogExcerpt,
+            content: blogContent,
+            coverImage: blogCoverImage || null,
+            published: blogPublished,
+          }),
+        })
+      }
+      resetBlogForm()
+      fetchData()
+    } catch { alert("Erreur lors de la sauvegarde") }
+    setSavingBlog(false)
+  }
+
+  const handleDeleteBlogPost = async (postId: string) => {
+    if (!confirm("Supprimer cet article ?")) return
+    try {
+      await fetch(`/api/blog/${postId}`, { method: "DELETE" })
+      setBlogPosts((prev) => prev.filter((p) => p.id !== postId))
+    } catch { alert("Erreur") }
+  }
+
+  const handleTogglePublish = async (post: BlogPost) => {
+    try {
+      await fetch(`/api/blog/${post.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ published: !post.published }),
+      })
+      setBlogPosts((prev) => prev.map((p) => p.id === post.id ? { ...p, published: !p.published } : p))
+    } catch { alert("Erreur") }
+  }
   
   const tabs = [
     { id: "applications" as const, label: "Candidatures", icon: AlertCircle, count: applications.length },
@@ -266,6 +367,7 @@ export default function AdminDashboardPage() {
     { id: "listings" as const, label: "Annonces", icon: Package, count: allListings.length },
     { id: "leads" as const, label: "Leads", icon: MessageSquare, count: allLeads.length },
     { id: "reports" as const, label: "Signalements", icon: Flag, count: pendingReportsCount },
+    { id: "blog" as const, label: "Blog", icon: FileText, count: blogPosts.length },
   ]
 
   const statusLabel = (s: string) => {
@@ -848,6 +950,183 @@ export default function AdminDashboardPage() {
                       </div>
                     ))}
                   </div>
+                )}
+              </div>
+            )}
+
+            {/* Blog Tab */}
+            {activeTab === "blog" && (
+              <div>
+                {showBlogForm ? (
+                  <div className="bg-white rounded-2xl border border-neutral-200 p-6">
+                    <div className="flex items-center justify-between mb-6">
+                      <h2 className="text-lg font-bold text-gray-900">
+                        {editingPost ? "Modifier l'article" : "Nouvel article"}
+                      </h2>
+                      <button onClick={resetBlogForm} className="p-2 hover:bg-neutral-100 rounded-lg">
+                        <X className="w-5 h-5" />
+                      </button>
+                    </div>
+                    <div className="space-y-4">
+                      <div>
+                        <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
+                          Titre <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={blogTitle}
+                          onChange={(e) => setBlogTitle(e.target.value)}
+                          placeholder="Titre de l'article"
+                          className="w-full px-4 py-3 bg-neutral-100 border-0 rounded-xl focus:ring-2 focus:ring-brand-500 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
+                          Image de couverture (URL)
+                        </label>
+                        <input
+                          type="text"
+                          value={blogCoverImage}
+                          onChange={(e) => setBlogCoverImage(e.target.value)}
+                          placeholder="https://..."
+                          className="w-full px-4 py-3 bg-neutral-100 border-0 rounded-xl focus:ring-2 focus:ring-brand-500 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
+                          Extrait <span className="text-red-500">*</span>
+                        </label>
+                        <textarea
+                          value={blogExcerpt}
+                          onChange={(e) => setBlogExcerpt(e.target.value)}
+                          placeholder="Résumé court de l'article..."
+                          rows={2}
+                          className="w-full px-4 py-3 bg-neutral-100 border-0 rounded-xl focus:ring-2 focus:ring-brand-500 text-sm resize-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
+                          Contenu <span className="text-red-500">*</span>
+                        </label>
+                        <textarea
+                          value={blogContent}
+                          onChange={(e) => setBlogContent(e.target.value)}
+                          placeholder="Contenu de l'article..."
+                          rows={10}
+                          className="w-full px-4 py-3 bg-neutral-100 border-0 rounded-xl focus:ring-2 focus:ring-brand-500 text-sm resize-none"
+                        />
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <input
+                          type="checkbox"
+                          id="published"
+                          checked={blogPublished}
+                          onChange={(e) => setBlogPublished(e.target.checked)}
+                          className="w-5 h-5 text-brand-800 rounded"
+                        />
+                        <label htmlFor="published" className="text-sm font-medium text-gray-900 cursor-pointer">
+                          Publier immédiatement
+                        </label>
+                      </div>
+                      <div className="flex gap-3 pt-4">
+                        <button
+                          onClick={handleSaveBlogPost}
+                          disabled={savingBlog}
+                          className="flex-1 px-6 py-3 bg-brand-800 text-white rounded-xl font-semibold hover:bg-brand-700 disabled:opacity-50 transition-all"
+                        >
+                          {savingBlog ? "Enregistrement..." : editingPost ? "Mettre à jour" : "Créer l'article"}
+                        </button>
+                        <button
+                          onClick={resetBlogForm}
+                          className="px-6 py-3 border border-neutral-200 text-neutral-500 rounded-xl font-medium hover:bg-neutral-100 transition-colors"
+                        >
+                          Annuler
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between mb-6">
+                      <div className="flex gap-2">
+                        <span className="px-3 py-1.5 bg-brand-50 text-brand-800 rounded-lg text-xs font-medium">
+                          Total: {blogPosts.length}
+                        </span>
+                        <span className="px-3 py-1.5 bg-green-50 text-green-700 rounded-lg text-xs font-medium">
+                          Publiés: {blogPosts.filter(p => p.published).length}
+                        </span>
+                      </div>
+                      <button
+                        onClick={() => setShowBlogForm(true)}
+                        className="flex items-center gap-2 px-4 py-2 bg-brand-800 text-white rounded-xl text-sm font-semibold hover:bg-brand-700 transition-all"
+                      >
+                        <Plus className="w-4 h-4" />
+                        Nouvel article
+                      </button>
+                    </div>
+
+                    {blogPosts.length === 0 ? (
+                      <div className="text-center py-16 bg-white rounded-2xl border border-neutral-200">
+                        <div className="w-14 h-14 bg-neutral-200 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                          <FileText className="w-7 h-7 text-neutral-400" />
+                        </div>
+                        <p className="text-gray-900 font-semibold mb-2">Aucun article</p>
+                        <p className="text-neutral-400 text-sm mb-4">Créez votre premier article de blog</p>
+                        <button
+                          onClick={() => setShowBlogForm(true)}
+                          className="px-5 py-2.5 bg-brand-800 text-white rounded-xl text-sm font-semibold hover:bg-brand-700 transition-all"
+                        >
+                          Créer un article
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {blogPosts.map((post) => (
+                          <div key={post.id} className="bg-white rounded-xl border border-neutral-200 p-4">
+                            <div className="flex items-start justify-between gap-4">
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2 mb-1">
+                                  <h3 className="font-semibold text-gray-900 truncate">{post.title}</h3>
+                                  <span className={`px-2 py-0.5 rounded text-[10px] font-medium ${
+                                    post.published ? "bg-green-50 text-green-700" : "bg-yellow-50 text-yellow-700"
+                                  }`}>
+                                    {post.published ? "Publié" : "Brouillon"}
+                                  </span>
+                                </div>
+                                <p className="text-sm text-neutral-400 line-clamp-1">{post.excerpt}</p>
+                                <p className="text-xs text-neutral-300 mt-1">{formatDate(post.createdAt)}</p>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <button
+                                  onClick={() => handleTogglePublish(post)}
+                                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                                    post.published
+                                      ? "bg-yellow-50 text-yellow-600 hover:bg-yellow-100"
+                                      : "bg-green-50 text-green-600 hover:bg-green-100"
+                                  }`}
+                                >
+                                  {post.published ? "Dépublier" : "Publier"}
+                                </button>
+                                <button
+                                  onClick={() => handleEditBlogPost(post)}
+                                  className="px-3 py-1.5 bg-neutral-100 text-neutral-500 rounded-lg text-xs font-medium hover:bg-neutral-200 transition-colors flex items-center gap-1"
+                                >
+                                  <Pencil className="w-3 h-3" />
+                                  Modifier
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteBlogPost(post.id)}
+                                  className="px-3 py-1.5 bg-red-50 text-red-500 rounded-lg text-xs font-medium hover:bg-red-100 transition-colors"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             )}

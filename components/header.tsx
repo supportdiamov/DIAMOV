@@ -50,6 +50,7 @@ export function Header() {
   const navLinks = [
     { href: "/", label: "Accueil" },
     { href: "/boutique", label: "Boutique" },
+    { href: "/blog", label: "Blog" },
     { href: "/a-propos", label: "À propos" },
     { href: "/#comment-ca-marche", label: "Comment ça marche", isAnchor: true },
   ]
