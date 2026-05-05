@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
-import { Package, MessageSquare, TrendingUp, Plus, LogOut, Pencil, Trash2, Zap, Phone, Star, MapPin, Check, Store, CheckCircle2, Settings } from "lucide-react"
+import { Package, MessageSquare, TrendingUp, Plus, LogOut, Pencil, Trash2, Zap, Phone, Star, MapPin, Check, Store, CheckCircle2, Settings, AlertTriangle } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { boostPacks } from "@/lib/data"
@@ -143,12 +143,29 @@ export default function SellerDashboardPage() {
             </Link>
             <button
               onClick={handleLogout}
-              className="flex items-center gap-2 px-4 py-2.5 border border-neutral-200 bg-white text-neutral-500 rounded-xl text-sm font-medium hover:bg-neutral-100 transition-colors"
+              className="flex items-center gap-2 px-4 py-2.5 border border-neutral-200 bg-white text-red-500 rounded-xl text-sm font-medium hover:bg-red-50 transition-colors"
             >
               <LogOut className="w-4 h-4" />
+              <span className="hidden sm:inline">Déconnexion</span>
             </button>
           </div>
         </div>
+
+        {/* Alerte si vendeur suspendu */}
+        {getSession()?.user?.seller?.suspended && (
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-red-500 mt-0.5 shrink-0" />
+              <div>
+                <h3 className="font-semibold text-red-700 text-sm">Votre compte est suspendu</h3>
+                <p className="text-red-600 text-xs mt-1">
+                  Vos annonces ne sont plus visibles sur la plateforme. Si vous pensez qu'il s'agit d'une erreur, 
+                  contactez-nous à <a href="mailto:contact@diamov.com" className="underline">contact@diamov.com</a>
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">

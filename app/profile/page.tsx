@@ -77,9 +77,10 @@ export default function ProfilePage() {
                 </Link>
                 <button
                   onClick={handleLogout}
-                  className="px-4 py-2 border border-neutral-200 text-neutral-500 rounded-xl text-sm font-medium hover:bg-neutral-100 flex items-center gap-2 transition-colors"
+                  className="px-4 py-2 border border-neutral-200 text-red-500 rounded-xl text-sm font-medium hover:bg-red-50 flex items-center gap-2 transition-colors"
                 >
                   <LogOut className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Déconnexion</span>
                 </button>
               </div>
             </div>

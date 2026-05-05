@@ -23,6 +23,7 @@ export interface Seller {
   logo?: string | null
   description?: string | null
   verified: boolean
+  suspended: boolean
   rating: number
   createdAt: Date
 }

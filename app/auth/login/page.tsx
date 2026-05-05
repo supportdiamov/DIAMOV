@@ -225,12 +225,19 @@ export default function LoginPage() {
           </form>
 
           {authMode === "login" && (
-            <p className="text-center text-sm text-neutral-400 mt-5">
-              Pas encore de compte ?{" "}
-              <button onClick={() => setAuthMode("register")} className="text-brand-800 hover:text-brand-600 font-medium">
-                S'inscrire
-              </button>
-            </p>
+            <div className="mt-5 space-y-3">
+              <p className="text-center text-sm text-neutral-400">
+                <a href="mailto:contact@diamov.com?subject=Mot de passe oublié" className="text-brand-800 hover:text-brand-600 font-medium">
+                  Mot de passe oublié ?
+                </a>
+              </p>
+              <p className="text-center text-sm text-neutral-400">
+                Pas encore de compte ?{" "}
+                <button onClick={() => setAuthMode("register")} className="text-brand-800 hover:text-brand-600 font-medium">
+                  S'inscrire
+                </button>
+              </p>
+            </div>
           )}
         </div>
       </div>
