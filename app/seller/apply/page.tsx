@@ -45,6 +45,7 @@ export default function SellerApplyPage() {
 
   // Step 1: Informations boutique
   const [shopName, setShopName] = useState("")
+  const [shopLogo, setShopLogo] = useState<string | null>(null)
   const [whatsapp, setWhatsapp] = useState("")
   const [city, setCity] = useState("")
   const [address, setAddress] = useState("")
@@ -68,7 +69,7 @@ export default function SellerApplyPage() {
   const canProceedStep2 = ownerName && cniNumber && cniPhoto && cniPhotoVerso
   const canSubmit = acceptRules && shopPhotos.length >= 1
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, type: "cni" | "cniVerso" | "shop") => {
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, type: "cni" | "cniVerso" | "shop" | "logo") => {
     const files = e.target.files
     if (!files) return
     Array.from(files).forEach((file) => {
@@ -78,6 +79,8 @@ export default function SellerApplyPage() {
           setCniPhoto(reader.result as string)
         } else if (type === "cniVerso") {
           setCniPhotoVerso(reader.result as string)
+        } else if (type === "logo") {
+          setShopLogo(reader.result as string)
         } else {
           setShopPhotos((prev) => [...prev, reader.result as string])
         }
@@ -113,11 +116,17 @@ export default function SellerApplyPage() {
         body: JSON.stringify({
           userId,
           shopName,
+          shopLogo,
           whatsapp,
           city,
           address,
           description,
-          proofPhotos: [...(cniPhoto ? [cniPhoto] : []), ...shopPhotos],
+          ownerName,
+          cniNumber,
+          cniPhoto,
+          cniPhotoVerso,
+          registreCommerce,
+          proofPhotos: shopPhotos,
         }),
       })
 
@@ -268,12 +277,33 @@ export default function SellerApplyPage() {
                   <p className="text-neutral-400 text-xs mb-5">Décrivez votre activité de vente</p>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
-                    Nom de la boutique <span className="text-red-500">*</span>
-                  </label>
-                  <input type="text" value={shopName} onChange={(e) => setShopName(e.target.value)} required placeholder="Ex: Digital World"
-                    className="w-full px-4 py-3 bg-neutral-100 border-0 rounded-xl focus:ring-2 focus:ring-brand-500 text-sm" />
+                <div className="flex gap-4">
+                  <div className="flex-1">
+                    <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
+                      Nom de la boutique <span className="text-red-500">*</span>
+                    </label>
+                    <input type="text" value={shopName} onChange={(e) => setShopName(e.target.value)} required placeholder="Ex: Digital World"
+                      className="w-full px-4 py-3 bg-neutral-100 border-0 rounded-xl focus:ring-2 focus:ring-brand-500 text-sm" />
+                  </div>
+                  <div className="shrink-0">
+                    <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
+                      Logo <span className="text-neutral-300">(optionnel)</span>
+                    </label>
+                    {shopLogo ? (
+                      <div className="relative w-[72px] h-[72px]">
+                        <img src={shopLogo} alt="Logo" className="w-full h-full rounded-xl object-cover border border-neutral-200" />
+                        <button type="button" onClick={() => setShopLogo(null)}
+                          className="absolute -top-1.5 -right-1.5 p-0.5 bg-red-500 text-white rounded-full hover:bg-red-600">
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <label className="flex flex-col items-center justify-center w-[72px] h-[72px] border-2 border-dashed border-neutral-200 rounded-xl cursor-pointer hover:bg-neutral-100 transition-colors">
+                        <Camera className="w-5 h-5 text-neutral-300" />
+                        <input type="file" accept="image/*" onChange={(e) => handlePhotoUpload(e, "logo")} className="hidden" />
+                      </label>
+                    )}
+                  </div>
                 </div>
 
                 <div>
