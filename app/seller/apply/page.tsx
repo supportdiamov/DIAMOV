@@ -55,6 +55,7 @@ export default function SellerApplyPage() {
   const [ownerName, setOwnerName] = useState("")
   const [cniNumber, setCniNumber] = useState("")
   const [cniPhoto, setCniPhoto] = useState<string | null>(null)
+  const [cniPhotoVerso, setCniPhotoVerso] = useState<string | null>(null)
   const [registreCommerce, setRegistreCommerce] = useState("")
 
   // Step 3: Photos de la boutique
@@ -64,10 +65,10 @@ export default function SellerApplyPage() {
   const progress = (currentStep / 3) * 100
 
   const canProceedStep1 = shopName && whatsapp && city
-  const canProceedStep2 = ownerName && cniNumber && cniPhoto
+  const canProceedStep2 = ownerName && cniNumber && cniPhoto && cniPhotoVerso
   const canSubmit = acceptRules && shopPhotos.length >= 1
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, type: "cni" | "shop") => {
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, type: "cni" | "cniVerso" | "shop") => {
     const files = e.target.files
     if (!files) return
     Array.from(files).forEach((file) => {
@@ -75,6 +76,8 @@ export default function SellerApplyPage() {
       reader.onloadend = () => {
         if (type === "cni") {
           setCniPhoto(reader.result as string)
+        } else if (type === "cniVerso") {
+          setCniPhotoVerso(reader.result as string)
         } else {
           setShopPhotos((prev) => [...prev, reader.result as string])
         }
@@ -357,25 +360,47 @@ export default function SellerApplyPage() {
                     className="w-full px-4 py-3 bg-neutral-100 border-0 rounded-xl focus:ring-2 focus:ring-brand-500 text-sm" />
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
-                    Photo de la CNI (recto) <span className="text-red-500">*</span>
-                  </label>
-                  {cniPhoto ? (
-                    <div className="relative inline-block">
-                      <img src={cniPhoto} alt="CNI" className="h-32 rounded-xl object-cover border border-neutral-200" />
-                      <button type="button" onClick={() => setCniPhoto(null)}
-                        className="absolute -top-2 -right-2 p-1 bg-red-500 text-white rounded-full hover:bg-red-600">
-                        <X className="w-3 h-3" />
-                      </button>
-                    </div>
-                  ) : (
-                    <label className="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-neutral-200 rounded-xl cursor-pointer hover:bg-neutral-100 transition-colors">
-                      <Upload className="w-6 h-6 text-neutral-300 mb-1" />
-                      <span className="text-xs text-neutral-400">Cliquez pour ajouter la photo</span>
-                      <input type="file" accept="image/*" onChange={(e) => handlePhotoUpload(e, "cni")} className="hidden" />
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
+                      CNI Recto (face avant) <span className="text-red-500">*</span>
                     </label>
-                  )}
+                    {cniPhoto ? (
+                      <div className="relative inline-block w-full">
+                        <img src={cniPhoto} alt="CNI Recto" className="w-full h-28 rounded-xl object-cover border border-neutral-200" />
+                        <button type="button" onClick={() => setCniPhoto(null)}
+                          className="absolute -top-2 -right-2 p-1 bg-red-500 text-white rounded-full hover:bg-red-600">
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <label className="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-neutral-200 rounded-xl cursor-pointer hover:bg-neutral-100 transition-colors">
+                        <Upload className="w-5 h-5 text-neutral-300 mb-1" />
+                        <span className="text-[10px] text-neutral-400">Recto</span>
+                        <input type="file" accept="image/*" onChange={(e) => handlePhotoUpload(e, "cni")} className="hidden" />
+                      </label>
+                    )}
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
+                      CNI Verso (face arrière) <span className="text-red-500">*</span>
+                    </label>
+                    {cniPhotoVerso ? (
+                      <div className="relative inline-block w-full">
+                        <img src={cniPhotoVerso} alt="CNI Verso" className="w-full h-28 rounded-xl object-cover border border-neutral-200" />
+                        <button type="button" onClick={() => setCniPhotoVerso(null)}
+                          className="absolute -top-2 -right-2 p-1 bg-red-500 text-white rounded-full hover:bg-red-600">
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <label className="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-neutral-200 rounded-xl cursor-pointer hover:bg-neutral-100 transition-colors">
+                        <Upload className="w-5 h-5 text-neutral-300 mb-1" />
+                        <span className="text-[10px] text-neutral-400">Verso</span>
+                        <input type="file" accept="image/*" onChange={(e) => handlePhotoUpload(e, "cniVerso")} className="hidden" />
+                      </label>
+                    )}
+                  </div>
                 </div>
 
                 <div>

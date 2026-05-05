@@ -77,14 +77,8 @@ export function ProductCard({ listing, showFavorite = true }: ProductCardProps) 
           alt={listing.title}
           className="w-full h-52 object-contain p-2 group-hover:scale-105 transition-transform duration-500"
         />
-        {/* Badges */}
+        {/* Badges - Badge boost masqué côté utilisateur */}
         <div className="absolute top-3 left-3 flex flex-col gap-1.5">
-          {featured && (
-            <div className="flex items-center gap-1 bg-orange-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg shadow-sm">
-              <Star className="w-3 h-3 fill-current" />
-              Boosté
-            </div>
-          )}
           {listing.allowExchange && (
             <div className="flex items-center gap-1 bg-brand-800 text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg shadow-sm">
               <RefreshCw className="w-3 h-3" />

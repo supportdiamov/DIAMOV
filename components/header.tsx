@@ -52,7 +52,6 @@ export function Header() {
     { href: "/boutique", label: "Boutique" },
     { href: "/a-propos", label: "À propos" },
     { href: "/#comment-ca-marche", label: "Comment ça marche", isAnchor: true },
-    { href: "/#faq", label: "FAQ", isAnchor: true },
   ]
 
   const isActive = (href: string) => {
@@ -69,7 +68,7 @@ export function Header() {
       <div className="max-w-7xl mx-auto px-4 lg:px-8">
         <div className="flex items-center justify-between h-16 lg:h-18">
           <Link href="/" className="flex items-center gap-3 shrink-0">
-            <img src="/logo-diamov.png" alt="DIAMOV" className="h-10 w-auto" />
+            <img src="/logo-diamov.png" alt="DIAMOV" className="h-12 w-auto" />
           </Link>
 
           <nav className="hidden lg:flex items-center gap-1">
@@ -103,7 +102,7 @@ export function Header() {
 
             <button
               onClick={handleUserClick}
-              className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
+              className={`flex items-center gap-2 px-3 py-2 rounded-xl transition-all ${
                 isLoggedIn
                   ? "bg-orange-500 text-white hover:bg-orange-600"
                   : "bg-brand-50 text-brand-800 hover:bg-brand-100"
@@ -111,9 +110,17 @@ export function Header() {
               title={isLoggedIn && currentUser ? currentUser.name : "Se connecter"}
             >
               {isLoggedIn && currentUser ? (
-                <span className="text-sm font-bold">{currentUser.name.charAt(0).toUpperCase()}</span>
+                <>
+                  <span className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center text-sm font-bold">
+                    {currentUser.name.charAt(0).toUpperCase()}
+                  </span>
+                  <span className="hidden sm:block text-sm font-medium max-w-[100px] truncate">{currentUser.name.split(' ')[0]}</span>
+                </>
               ) : (
-                <User className="w-5 h-5" />
+                <>
+                  <User className="w-5 h-5" />
+                  <span className="hidden sm:block text-sm font-medium">Se connecter</span>
+                </>
               )}
             </button>
 

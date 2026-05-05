@@ -45,9 +45,14 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <a href="/#faq" className="text-brand-300 hover:text-white transition-colors">
-                  FAQ
-                </a>
+                <Link href="/cgu" className="text-brand-300 hover:text-white transition-colors">
+                  CGU
+                </Link>
+              </li>
+              <li>
+                <Link href="/confidentialite" className="text-brand-300 hover:text-white transition-colors">
+                  Confidentialité
+                </Link>
               </li>
               <li>
                 <Link href="/a-propos" className="text-brand-300 hover:text-white transition-colors">
@@ -68,15 +73,9 @@ export function Footer() {
               </li>
               <li className="flex items-center gap-2.5">
                 <div className="w-8 h-8 bg-brand-800 rounded-lg flex items-center justify-center shrink-0">
-                  <Phone className="w-4 h-4 text-brand-400" />
-                </div>
-                <span className="text-brand-300">+221 77 751 55 63</span>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <div className="w-8 h-8 bg-brand-800 rounded-lg flex items-center justify-center shrink-0">
                   <Mail className="w-4 h-4 text-brand-400" />
                 </div>
-                <span className="text-brand-300">ndongoamedy@gmail.com</span>
+                <a href="mailto:contact@diamov.com" className="text-brand-300 hover:text-white transition-colors">contact@diamov.com</a>
               </li>
             </ul>
           </div>
@@ -85,8 +84,8 @@ export function Footer() {
         <div className="border-t border-brand-800 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-sm text-brand-400">&copy; {new Date().getFullYear()} DIAMOV. Tous droits réservés.</p>
           <div className="flex items-center gap-6 text-sm text-brand-400">
-            <a href="#" className="hover:text-white transition-colors">Politique de confidentialité</a>
-            <a href="#" className="hover:text-white transition-colors">CGU</a>
+            <Link href="/confidentialite" className="hover:text-white transition-colors">Politique de confidentialité</Link>
+            <Link href="/cgu" className="hover:text-white transition-colors">CGU</Link>
           </div>
         </div>
       </div>

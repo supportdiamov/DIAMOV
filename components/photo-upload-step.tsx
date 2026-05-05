@@ -147,20 +147,35 @@ export function PhotoUploadStep({ photos, onPhotosChange }: PhotoUploadStepProps
                         </button>
                       </div>
                     ) : (
-                      <label className="flex items-center justify-center gap-2 px-4 py-2 bg-white border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
-                        <Camera className="w-4 h-4 text-gray-600" />
-                        <span className="text-sm font-medium text-gray-700">Ajouter une photo</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          capture="environment"
-                          className="hidden"
-                          onChange={(e) => {
-                            const file = e.target.files?.[0]
-                            if (file) handleFileSelect(slot.id, file)
-                          }}
-                        />
-                      </label>
+                      <div className="flex gap-2">
+                        <label className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-white border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
+                          <Camera className="w-4 h-4 text-gray-600" />
+                          <span className="text-xs font-medium text-gray-700">Appareil photo</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            capture="environment"
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0]
+                              if (file) handleFileSelect(slot.id, file)
+                            }}
+                          />
+                        </label>
+                        <label className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-white border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
+                          <Upload className="w-4 h-4 text-gray-600" />
+                          <span className="text-xs font-medium text-gray-700">Galerie</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0]
+                              if (file) handleFileSelect(slot.id, file)
+                            }}
+                          />
+                        </label>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -172,7 +187,7 @@ export function PhotoUploadStep({ photos, onPhotosChange }: PhotoUploadStepProps
 
       <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
         <div className="flex gap-3">
-          <Upload className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+          <Upload className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
           <div className="text-sm text-blue-900">
             <p className="font-semibold mb-1">Conseils pour de bonnes photos :</p>
             <ul className="space-y-1 text-blue-800">

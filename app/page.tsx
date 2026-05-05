@@ -24,7 +24,7 @@ export default async function HomePage() {
   const totalSellers = await prisma.seller.count({ where: { verified: true } })
 
   return (
-    <div className="min-h-screen bg-neutral-100">
+    <div className="min-h-screen bg-neutral-100 overflow-x-hidden">
       <Header />
 
       {/* Hero Section */}
