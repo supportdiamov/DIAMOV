@@ -111,7 +111,7 @@ export function DashboardLayout({
     <div className="min-h-screen bg-neutral-100">
       <div className="flex">
         {/* Sidebar desktop (≥ lg) */}
-        <aside className="hidden lg:flex flex-col w-64 shrink-0 min-h-screen border-r border-neutral-200 bg-white sticky top-0">
+        <aside className="hidden lg:flex flex-col w-64 shrink-0 h-screen border-r border-neutral-200 bg-white sticky top-0">
           <div className="px-6 py-6 border-b border-neutral-100">
             <Link href="/" className="block">
               <div className="text-lg font-bold text-gray-900">{brand}</div>
@@ -161,14 +161,14 @@ export function DashboardLayout({
 
         {/* Mobile : sheet drawer */}
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-          <SheetContent side="left" className="w-72 p-0">
-            <SheetHeader className="px-6 py-5 border-b border-neutral-100 text-left">
+          <SheetContent side="left" className="w-72 p-0 gap-0">
+            <SheetHeader className="px-6 py-5 border-b border-neutral-100 text-left shrink-0">
               <SheetTitle className="text-lg font-bold text-gray-900">{brand}</SheetTitle>
               {subtitle && (
                 <span className="text-xs text-neutral-400 mt-0.5">{subtitle}</span>
               )}
             </SheetHeader>
-            <nav className="p-3">
+            <nav className="flex-1 overflow-y-auto p-3">
               <ul className="space-y-1">
                 {items.map((item) => (
                   <li key={item.id}>
