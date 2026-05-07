@@ -1,17 +1,17 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { requireRole } from "@/lib/auth-server"
+
+export const runtime = "nodejs"
 
 export async function GET(
   request: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const { id } = await params
 
-    const post = await prisma.blogPost.findUnique({
-      where: { id },
-    })
-
+    const post = await prisma.blogPost.findUnique({ where: { id } })
     if (!post) {
       return NextResponse.json({ error: "Article non trouvé" }, { status: 404 })
     }
@@ -25,8 +25,11 @@ export async function GET(
 
 export async function PATCH(
   request: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const auth = await requireRole(request, "ADMIN")
+  if (!auth.ok) return auth.response
+
   try {
     const { id } = await params
     const body = await request.json()
@@ -52,14 +55,15 @@ export async function PATCH(
 
 export async function DELETE(
   request: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const auth = await requireRole(request, "ADMIN")
+  if (!auth.ok) return auth.response
+
   try {
     const { id } = await params
 
-    await prisma.blogPost.delete({
-      where: { id },
-    })
+    await prisma.blogPost.delete({ where: { id } })
 
     return NextResponse.json({ success: true })
   } catch (error) {

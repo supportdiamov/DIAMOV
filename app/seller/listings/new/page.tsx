@@ -87,21 +87,12 @@ export default function NewListingPage() {
     setIsSubmitting(true)
 
     const title = `${model} ${capacity} ${color}`
-    const session = getSession()
-    const sellerId = session?.user?.seller?.id
-
-    if (!sellerId) {
-      alert("Erreur: vendeur non trouvé")
-      setIsSubmitting(false)
-      return
-    }
 
     try {
       const res = await fetch("/api/listings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          sellerId,
           title,
           model,
           capacity,

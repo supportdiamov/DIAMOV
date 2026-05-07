@@ -136,7 +136,6 @@ export default function SellerApplyPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          userId,
           shopName,
           shopLogo,
           coverImage: shopCoverImage,

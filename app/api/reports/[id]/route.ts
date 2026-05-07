@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { requireRole } from "@/lib/auth-server"
+
+export const runtime = "nodejs"
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const auth = await requireRole(request, "ADMIN")
+  if (!auth.ok) return auth.response
+
   try {
     const { id } = await params
     const body = await request.json()

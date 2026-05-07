@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { requireAuth } from "@/lib/auth-server"
+
+export const runtime = "nodejs"
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -20,18 +23,58 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   }
 }
 
+/** Champs autorisés à la mise à jour côté vendeur (jamais sellerId, status, etc.) */
+const SELLER_ALLOWED_FIELDS = new Set([
+  "title",
+  "model",
+  "capacity",
+  "color",
+  "condition",
+  "priceCFA",
+  "city",
+  "photos",
+  "description",
+  "allowExchange",
+])
+
+/** Champs autorisés à un admin (en plus de ceux du vendeur). */
+const ADMIN_EXTRA_FIELDS = new Set(["status", "sellerId", "featuredUntil"])
+
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const auth = await requireAuth(request)
+  if (!auth.ok) return auth.response
+
   try {
     const { id } = await params
     const body = await request.json()
 
-    const listing = await prisma.listing.update({
+    const listing = await prisma.listing.findUnique({ where: { id } })
+    if (!listing) {
+      return NextResponse.json({ error: "Annonce introuvable" }, { status: 404 })
+    }
+
+    const isAdmin = auth.user.role === "ADMIN"
+    const isOwner = auth.user.role === "SELLER" && auth.user.sellerId === listing.sellerId
+
+    if (!isAdmin && !isOwner) {
+      return NextResponse.json({ error: "Accès refusé" }, { status: 403 })
+    }
+
+    const allowed = new Set(SELLER_ALLOWED_FIELDS)
+    if (isAdmin) ADMIN_EXTRA_FIELDS.forEach((f) => allowed.add(f))
+
+    const data: Record<string, unknown> = {}
+    for (const [key, value] of Object.entries(body)) {
+      if (allowed.has(key)) data[key] = value
+    }
+
+    const updated = await prisma.listing.update({
       where: { id },
-      data: body,
+      data,
       include: { seller: true },
     })
 
-    return NextResponse.json({ success: true, listing })
+    return NextResponse.json({ success: true, listing: updated })
   } catch (error) {
     console.error("Error updating listing:", error)
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
@@ -39,8 +82,23 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 }
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const auth = await requireAuth(request)
+  if (!auth.ok) return auth.response
+
   try {
     const { id } = await params
+
+    const listing = await prisma.listing.findUnique({ where: { id } })
+    if (!listing) {
+      return NextResponse.json({ error: "Annonce introuvable" }, { status: 404 })
+    }
+
+    const isAdmin = auth.user.role === "ADMIN"
+    const isOwner = auth.user.role === "SELLER" && auth.user.sellerId === listing.sellerId
+
+    if (!isAdmin && !isOwner) {
+      return NextResponse.json({ error: "Accès refusé" }, { status: 403 })
+    }
 
     await prisma.listing.delete({ where: { id } })
 

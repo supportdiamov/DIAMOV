@@ -1,13 +1,25 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { getUserFromRequest, requireRole } from "@/lib/auth-server"
+
+export const runtime = "nodejs"
 
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url)
-    const all = searchParams.get("all") === "true"
+    const showAll = searchParams.get("all") === "true"
+
+    // Lister les brouillons (?all=true) est réservé aux admins.
+    // La lecture des articles publiés reste publique.
+    if (showAll) {
+      const user = await getUserFromRequest(request)
+      if (!user || user.role !== "ADMIN") {
+        return NextResponse.json({ error: "Accès refusé" }, { status: 403 })
+      }
+    }
 
     const posts = await prisma.blogPost.findMany({
-      where: all ? {} : { published: true },
+      where: showAll ? {} : { published: true },
       orderBy: { createdAt: "desc" },
     })
 
@@ -19,6 +31,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireRole(request, "ADMIN")
+  if (!auth.ok) return auth.response
+
   try {
     const body = await request.json()
     const { title, excerpt, content, coverImage, published } = body
@@ -27,7 +42,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Titre, extrait et contenu requis" }, { status: 400 })
     }
 
-    // Generate slug from title
     const slug = title
       .toLowerCase()
       .normalize("NFD")
@@ -35,7 +49,6 @@ export async function POST(request: Request) {
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/(^-|-$)/g, "")
 
-    // Check if slug exists
     const existingPost = await prisma.blogPost.findUnique({ where: { slug } })
     const finalSlug = existingPost ? `${slug}-${Date.now()}` : slug
 

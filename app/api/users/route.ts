@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { requireRole } from "@/lib/auth-server"
 
-export async function GET() {
+export const runtime = "nodejs"
+
+export async function GET(request: Request) {
+  const auth = await requireRole(request, "ADMIN")
+  if (!auth.ok) return auth.response
+
   try {
     const users = await prisma.user.findMany({
       select: {
@@ -18,8 +24,8 @@ export async function GET() {
             shopName: true,
             verified: true,
             suspended: true,
-          }
-        }
+          },
+        },
       },
       orderBy: { createdAt: "desc" },
     })
