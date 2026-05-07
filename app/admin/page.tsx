@@ -1,11 +1,10 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Header } from "@/components/header"
-import { Footer } from "@/components/footer"
-import { Users, Package, MessageSquare, AlertCircle, LogOut, Check, X, Eye, Store, MapPin, Phone, ShieldCheck, Ban, RotateCcw, Trash2, Zap, Flag, Image, RefreshCw, Mail, FileText, Plus, Pencil } from "lucide-react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { DashboardLayout, type DashboardNavItem } from "@/components/dashboard-layout"
+import { Users, Package, MessageSquare, AlertCircle, Check, X, Eye, Store, MapPin, Phone, ShieldCheck, Ban, RotateCcw, Trash2, Zap, Flag, Image, RefreshCw, Mail, FileText, Plus, Pencil } from "lucide-react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { formatPrice, formatDate } from "@/lib/utils"
 import { logout, getCurrentUser } from "@/lib/auth"
 import type { Listing, Lead, SellerApplication } from "@/lib/types"
@@ -63,9 +62,14 @@ interface BlogPost {
   createdAt: string
 }
 
+type AdminTab = "applications" | "sellers" | "users" | "listings" | "leads" | "reports" | "blog"
+const ADMIN_TABS: AdminTab[] = ["applications", "sellers", "users", "listings", "leads", "reports", "blog"]
+
 export default function AdminDashboardPage() {
   const router = useRouter()
-  const [activeTab, setActiveTab] = useState<"applications" | "sellers" | "users" | "listings" | "leads" | "reports" | "blog">("applications")
+  const searchParams = useSearchParams()
+  const tabParam = searchParams.get("tab") as AdminTab | null
+  const activeTab: AdminTab = tabParam && ADMIN_TABS.includes(tabParam) ? tabParam : "applications"
   const [currentUser, setCurrentUser] = useState<ReturnType<typeof getCurrentUser>>(null)
   const [allListings, setAllListings] = useState<Listing[]>([])
   const [allLeads, setAllLeads] = useState<Lead[]>([])
@@ -360,14 +364,14 @@ export default function AdminDashboardPage() {
     } catch { alert("Erreur") }
   }
   
-  const tabs = [
-    { id: "applications" as const, label: "Candidatures", icon: AlertCircle, count: applications.length },
-    { id: "sellers" as const, label: "Vendeurs", icon: Store, count: sellers.length },
-    { id: "users" as const, label: "Utilisateurs", icon: Users, count: allUsers.length },
-    { id: "listings" as const, label: "Annonces", icon: Package, count: allListings.length },
-    { id: "leads" as const, label: "Leads", icon: MessageSquare, count: allLeads.length },
-    { id: "reports" as const, label: "Signalements", icon: Flag, count: pendingReportsCount },
-    { id: "blog" as const, label: "Blog", icon: FileText, count: blogPosts.length },
+  const navItems: DashboardNavItem[] = [
+    { id: "applications", label: "Candidatures", icon: AlertCircle, badge: applications.length, badgeTone: "warning" },
+    { id: "sellers", label: "Vendeurs", icon: Store, badge: sellers.length },
+    { id: "users", label: "Utilisateurs", icon: Users, badge: allUsers.length },
+    { id: "listings", label: "Annonces", icon: Package, badge: allListings.length },
+    { id: "leads", label: "Leads", icon: MessageSquare, badge: allLeads.length },
+    { id: "reports", label: "Signalements", icon: Flag, badge: pendingReportsCount, badgeTone: "danger" },
+    { id: "blog", label: "Blog", icon: FileText, badge: blogPosts.length },
   ]
 
   const statusLabel = (s: string) => {
@@ -381,103 +385,64 @@ export default function AdminDashboardPage() {
   const suspendedCount = allListings.filter((l) => l.status === "SUSPENDED").length
 
   return (
-    <div className="min-h-screen bg-neutral-100">
-      <Header />
-
-      <div className="max-w-7xl mx-auto px-4 lg:px-8 py-8">
-        {/* Page Header */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Administration</h1>
-            <p className="text-neutral-400 text-sm mt-1">Gérez la plateforme DIAMOV</p>
-          </div>
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-2 px-4 py-2.5 border border-neutral-200 bg-white text-neutral-500 rounded-xl text-sm font-medium hover:bg-neutral-100 transition-colors"
-          >
-            <LogOut className="w-4 h-4" />
-            Déconnexion
-          </button>
-        </div>
-
-        {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          <div className="bg-white rounded-2xl border border-neutral-200 p-5">
+    <DashboardLayout
+      brand="DIAMOV"
+      subtitle="Administration"
+      items={navItems}
+      activeId={activeTab}
+      onLogout={handleLogout}
+      topBanner={
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 lg:gap-4">
+          <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-brand-50 rounded-xl flex items-center justify-center">
+              <div className="w-10 h-10 bg-brand-50 rounded-xl flex items-center justify-center shrink-0">
                 <Store className="w-5 h-5 text-brand-800" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <div className="text-xl font-bold text-gray-900">{sellers.length}</div>
                 <div className="text-[11px] text-neutral-400">Vendeurs</div>
               </div>
             </div>
           </div>
-          <div className="bg-white rounded-2xl border border-neutral-200 p-5">
+          <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-green-50 rounded-xl flex items-center justify-center">
+              <div className="w-10 h-10 bg-green-50 rounded-xl flex items-center justify-center shrink-0">
                 <Package className="w-5 h-5 text-green-600" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <div className="text-xl font-bold text-gray-900">{publishedCount}<span className="text-xs text-neutral-300 ml-1">/{allListings.length}</span></div>
                 <div className="text-[11px] text-neutral-400">Annonces actives</div>
               </div>
             </div>
           </div>
-          <div className="bg-white rounded-2xl border border-neutral-200 p-5">
+          <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-orange-50 rounded-xl flex items-center justify-center">
+              <div className="w-10 h-10 bg-orange-50 rounded-xl flex items-center justify-center shrink-0">
                 <MessageSquare className="w-5 h-5 text-orange-500" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <div className="text-xl font-bold text-gray-900">{allLeads.length}</div>
                 <div className="text-[11px] text-neutral-400">Leads</div>
               </div>
             </div>
           </div>
-          <div className="bg-white rounded-2xl border border-neutral-200 p-5">
+          <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gold-50 rounded-xl flex items-center justify-center">
+              <div className="w-10 h-10 bg-gold-50 rounded-xl flex items-center justify-center shrink-0">
                 <AlertCircle className="w-5 h-5 text-gold-600" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <div className="text-xl font-bold text-gray-900">{applications.length}</div>
                 <div className="text-[11px] text-neutral-400">En attente</div>
               </div>
             </div>
           </div>
         </div>
-
-        {/* Tabs */}
-        <div className="bg-white rounded-2xl border border-neutral-200 overflow-hidden">
-          <div className="border-b border-neutral-200 px-2 pt-2 overflow-x-auto">
-            <div className="flex gap-1 min-w-max">
-              {tabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-2 px-5 py-3 rounded-t-xl text-sm font-medium transition-all whitespace-nowrap ${
-                    activeTab === tab.id
-                      ? "bg-brand-50 text-brand-800 border-b-2 border-brand-800 -mb-px"
-                      : "text-neutral-400 hover:text-gray-700 hover:bg-neutral-100"
-                  }`}
-                >
-                  <tab.icon className="w-4 h-4" />
-                  {tab.label}
-                  {tab.count > 0 && (
-                    <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded-md ${
-                      activeTab === tab.id ? "bg-brand-800 text-white" : "bg-neutral-200 text-neutral-500"
-                    }`}>
-                      {tab.count}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="p-6">
-            {/* Applications Tab */}
+      }
+    >
+      <div className="bg-white rounded-2xl border border-neutral-200 overflow-hidden">
+        <div className="p-4 lg:p-6">
+          {/* Applications Tab */}
             {activeTab === "applications" && (
               <div>
                 {applications.length === 0 ? (
@@ -1130,7 +1095,6 @@ export default function AdminDashboardPage() {
                 )}
               </div>
             )}
-          </div>
         </div>
       </div>
 
@@ -1152,8 +1116,6 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       )}
-
-      <Footer />
-    </div>
+    </DashboardLayout>
   )
 }

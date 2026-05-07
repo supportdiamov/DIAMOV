@@ -1,0 +1,262 @@
+"use client"
+
+import { useState, type ReactNode } from "react"
+import Link from "next/link"
+import { usePathname, useSearchParams, useRouter } from "next/navigation"
+import { Menu, LogOut, type LucideIcon } from "lucide-react"
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { cn } from "@/lib/utils"
+
+export interface DashboardNavItem {
+  /** Identifiant unique = valeur du query param `tab` */
+  id: string
+  label: string
+  icon: LucideIcon
+  /** Badge optionnel (compteur). Affiché à droite. */
+  badge?: number | string | null
+  /** Couleur du badge (par défaut neutre). Utiliser avec parcimonie. */
+  badgeTone?: "default" | "danger" | "success" | "warning"
+}
+
+export interface DashboardLayoutProps {
+  /** Titre principal affiché en haut de la zone contenu (mobile) et de la sidebar (desktop). */
+  brand: string
+  /** Sous-titre optionnel sous le brand (ex: "Administration"). */
+  subtitle?: string
+  /** Items de navigation. */
+  items: DashboardNavItem[]
+  /**
+   * Item actuellement actif. Le composant ne lit pas l'URL lui-même —
+   * la page parent passe la valeur à afficher (en général lue via
+   * `useSearchParams().get('tab')`).
+   */
+  activeId: string
+  /**
+   * Param d'URL utilisé (par défaut "tab"). Permet d'avoir plusieurs
+   * dashboards sur la même app sans collision si besoin.
+   */
+  paramName?: string
+  /** Optionnel : handler de déconnexion. Si fourni, un bouton est ajouté en bas de sidebar. */
+  onLogout?: () => void
+  /** Contenu principal (rendu de l'onglet actif). */
+  children: ReactNode
+  /**
+   * Bandeau optionnel rendu au-dessus de la zone de contenu (ex: stats cards).
+   * Reste visible quel que soit l'onglet.
+   */
+  topBanner?: ReactNode
+}
+
+/**
+ * Layout dashboard réutilisable :
+ * - Desktop : sidebar fixe à gauche.
+ * - Mobile : header sticky avec bouton menu qui ouvre un Sheet (drawer).
+ *
+ * La navigation utilise `<Link href="?tab=...">` pour rester sur le même
+ * pathname et juste changer le query param. Cela donne :
+ *   - Refresh préservé (l'onglet ne saute pas au premier).
+ *   - Retour arrière du navigateur fonctionnel.
+ *   - Liens partageables.
+ *
+ * La page parent fait :
+ *   const sp = useSearchParams()
+ *   const activeId = sp.get('tab') ?? 'first-id'
+ */
+export function DashboardLayout({
+  brand,
+  subtitle,
+  items,
+  activeId,
+  paramName = "tab",
+  onLogout,
+  children,
+  topBanner,
+}: DashboardLayoutProps) {
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const router = useRouter()
+  const [mobileOpen, setMobileOpen] = useState(false)
+
+  /** Construit le href en préservant les autres query params éventuels. */
+  const buildHref = (id: string) => {
+    const params = new URLSearchParams(searchParams?.toString() ?? "")
+    params.set(paramName, id)
+    return `${pathname}?${params.toString()}`
+  }
+
+  const handleNavClick = (id: string) => {
+    const url = buildHref(id)
+    router.push(url)
+    setMobileOpen(false)
+  }
+
+  const activeItem = items.find((i) => i.id === activeId) ?? items[0]
+
+  return (
+    <div className="min-h-screen bg-neutral-100">
+      <div className="flex">
+        {/* Sidebar desktop (≥ lg) */}
+        <aside className="hidden lg:flex flex-col w-64 shrink-0 min-h-screen border-r border-neutral-200 bg-white sticky top-0">
+          <div className="px-6 py-6 border-b border-neutral-100">
+            <Link href="/" className="block">
+              <div className="text-lg font-bold text-gray-900">{brand}</div>
+              {subtitle && <div className="text-xs text-neutral-400 mt-0.5">{subtitle}</div>}
+            </Link>
+          </div>
+
+          <nav className="flex-1 overflow-y-auto p-3">
+            <ul className="space-y-1">
+              {items.map((item) => (
+                <li key={item.id}>
+                  <NavLink
+                    item={item}
+                    isActive={item.id === activeId}
+                    href={buildHref(item.id)}
+                  />
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          {onLogout && (
+            <div className="p-3 border-t border-neutral-100">
+              <button
+                onClick={onLogout}
+                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-neutral-500 hover:bg-neutral-100 hover:text-gray-900 transition-colors"
+              >
+                <LogOut className="w-4 h-4" />
+                Déconnexion
+              </button>
+            </div>
+          )}
+        </aside>
+
+        {/* Mobile : sheet drawer */}
+        <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+          <SheetContent side="left" className="w-72 p-0">
+            <SheetHeader className="px-6 py-5 border-b border-neutral-100 text-left">
+              <SheetTitle className="text-lg font-bold text-gray-900">{brand}</SheetTitle>
+              {subtitle && (
+                <span className="text-xs text-neutral-400 mt-0.5">{subtitle}</span>
+              )}
+            </SheetHeader>
+            <nav className="p-3">
+              <ul className="space-y-1">
+                {items.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      onClick={() => handleNavClick(item.id)}
+                      className={cn(
+                        "w-full text-left",
+                      )}
+                    >
+                      <NavLinkContent item={item} isActive={item.id === activeId} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {onLogout && (
+                <div className="pt-3 mt-3 border-t border-neutral-100">
+                  <button
+                    onClick={() => {
+                      setMobileOpen(false)
+                      onLogout()
+                    }}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-neutral-500 hover:bg-neutral-100 hover:text-gray-900 transition-colors"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    Déconnexion
+                  </button>
+                </div>
+              )}
+            </nav>
+          </SheetContent>
+        </Sheet>
+
+        {/* Zone de contenu principal */}
+        <div className="flex-1 min-w-0 flex flex-col">
+          {/* Header mobile (sticky) avec bouton menu */}
+          <header className="lg:hidden sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-neutral-200">
+            <div className="flex items-center gap-3 px-4 py-3">
+              <button
+                type="button"
+                onClick={() => setMobileOpen(true)}
+                aria-label="Ouvrir le menu"
+                className="p-2 -ml-2 rounded-lg hover:bg-neutral-100 transition-colors"
+              >
+                <Menu className="w-5 h-5 text-gray-900" />
+              </button>
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-gray-900 truncate">
+                  {activeItem?.label ?? brand}
+                </div>
+                {subtitle && (
+                  <div className="text-[11px] text-neutral-400 truncate">{subtitle}</div>
+                )}
+              </div>
+            </div>
+          </header>
+
+          <main className="flex-1 px-4 lg:px-8 py-6 lg:py-8 max-w-7xl w-full mx-auto">
+            {topBanner && <div className="mb-6 lg:mb-8">{topBanner}</div>}
+            {children}
+          </main>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+interface NavLinkProps {
+  item: DashboardNavItem
+  isActive: boolean
+  href: string
+}
+
+function NavLink({ item, isActive, href }: NavLinkProps) {
+  return (
+    <Link href={href} className="block" prefetch={false}>
+      <NavLinkContent item={item} isActive={isActive} />
+    </Link>
+  )
+}
+
+function NavLinkContent({ item, isActive }: { item: DashboardNavItem; isActive: boolean }) {
+  const Icon = item.icon
+  const showBadge =
+    item.badge !== undefined && item.badge !== null && item.badge !== 0 && item.badge !== ""
+
+  const badgeToneCls =
+    item.badgeTone === "danger"
+      ? "bg-red-50 text-red-600"
+      : item.badgeTone === "success"
+        ? "bg-green-50 text-green-600"
+        : item.badgeTone === "warning"
+          ? "bg-orange-50 text-orange-600"
+          : "bg-neutral-200 text-neutral-500"
+
+  return (
+    <div
+      className={cn(
+        "group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors border-l-2",
+        isActive
+          ? "bg-brand-50 text-brand-800 border-brand-800"
+          : "text-neutral-500 border-transparent hover:bg-neutral-100 hover:text-gray-900",
+      )}
+    >
+      <Icon className={cn("w-4 h-4 shrink-0", isActive ? "text-brand-800" : "text-neutral-400 group-hover:text-gray-700")} />
+      <span className="flex-1 truncate">{item.label}</span>
+      {showBadge && (
+        <span
+          className={cn(
+            "text-[11px] font-bold px-1.5 py-0.5 rounded-md min-w-[20px] text-center",
+            isActive ? "bg-brand-800 text-white" : badgeToneCls,
+          )}
+        >
+          {item.badge}
+        </span>
+      )}
+    </div>
+  )
+}

@@ -1,20 +1,24 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Header } from "@/components/header"
-import { Footer } from "@/components/footer"
-import { Package, MessageSquare, TrendingUp, Plus, LogOut, Pencil, Trash2, Zap, Phone, Star, MapPin, Check, Store, CheckCircle2, Settings, AlertTriangle } from "lucide-react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { DashboardLayout, type DashboardNavItem } from "@/components/dashboard-layout"
+import { Package, MessageSquare, Plus, Pencil, Trash2, Zap, Phone, Star, MapPin, Check, Store, AlertTriangle, CheckCircle2 } from "lucide-react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { boostPacks } from "@/lib/data"
 import { formatPrice, formatDate } from "@/lib/utils"
 import { logout, getCurrentUser, getSession } from "@/lib/auth"
 import { buildWhatsAppLink } from "@/lib/whatsapp"
 import type { Listing, Lead } from "@/lib/types"
 
+type SellerTab = "listings" | "leads" | "boost"
+const SELLER_TABS: SellerTab[] = ["listings", "leads", "boost"]
+
 export default function SellerDashboardPage() {
   const router = useRouter()
-  const [activeTab, setActiveTab] = useState<"listings" | "leads" | "boost">("listings")
+  const searchParams = useSearchParams()
+  const tabParam = searchParams.get("tab") as SellerTab | null
+  const activeTab: SellerTab = tabParam && SELLER_TABS.includes(tabParam) ? tabParam : "listings"
   const [currentUser, setCurrentUser] = useState<ReturnType<typeof getCurrentUser>>(null)
   const [sellerListings, setSellerListings] = useState<Listing[]>([])
   const [leads, setLeads] = useState<Lead[]>([])
@@ -62,8 +66,8 @@ export default function SellerDashboardPage() {
     }
   }
 
-  const handleBoostListing = (listingId: string) => {
-    setActiveTab("boost")
+  const handleBoostListing = (_listingId: string) => {
+    router.push("?tab=boost")
   }
 
   const handleMarkAsSold = async (listingId: string) => {
@@ -107,133 +111,112 @@ export default function SellerDashboardPage() {
     }
   }
 
-  const tabs = [
-    { id: "listings" as const, label: "Mes annonces", icon: Package, count: sellerListings.length },
-    { id: "leads" as const, label: "Leads", icon: MessageSquare, count: leads.filter((l) => l.status === "NEW").length },
-    { id: "boost" as const, label: "Boost", icon: Zap },
-  ]
-
   const newLeadsCount = leads.filter((l) => l.status === "NEW").length
 
+  const navItems: DashboardNavItem[] = [
+    { id: "listings", label: "Mes annonces", icon: Package, badge: sellerListings.length },
+    { id: "leads", label: "Leads", icon: MessageSquare, badge: newLeadsCount, badgeTone: "warning" },
+    { id: "boost", label: "Boost", icon: Zap },
+  ]
+
+  const sellerSession = getSession()
+  const sellerId = sellerSession?.user?.seller?.id
+  const isSuspended = !!sellerSession?.user?.seller?.suspended
+
   return (
-    <div className="min-h-screen bg-neutral-100">
-      <Header />
-
-      <div className="max-w-7xl mx-auto px-4 lg:px-8 py-8">
-        {/* Page Header */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">Tableau de bord</h1>
-            <p className="text-neutral-400 text-sm mt-1">Bienvenue, {currentUser?.name || "Vendeur"}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link
-              href={`/seller/${getSession()?.user?.seller?.id}`}
-              className="flex items-center gap-2 px-4 py-2.5 border border-neutral-200 bg-white text-neutral-500 rounded-xl text-sm font-medium hover:bg-neutral-100 transition-colors"
-              title="Voir ma boutique"
-            >
-              <Store className="w-4 h-4" />
-            </Link>
-            <Link
-              href="/seller/listings/new"
-              className="flex items-center gap-2 px-5 py-2.5 bg-brand-800 text-white rounded-xl text-sm font-semibold hover:bg-brand-700 transition-all hover:shadow-lg hover:shadow-brand-800/20"
-            >
-              <Plus className="w-4 h-4" />
-              Nouvelle annonce
-            </Link>
-            <button
-              onClick={handleLogout}
-              className="flex items-center gap-2 px-4 py-2.5 border border-neutral-200 bg-white text-red-500 rounded-xl text-sm font-medium hover:bg-red-50 transition-colors"
-            >
-              <LogOut className="w-4 h-4 shrink-0" />
-              <span>Déconnexion</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Alerte si vendeur suspendu */}
-        {getSession()?.user?.seller?.suspended && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-red-500 mt-0.5 shrink-0" />
-              <div>
-                <h3 className="font-semibold text-red-700 text-sm">Votre compte est suspendu</h3>
-                <p className="text-red-600 text-xs mt-1">
-                  Vos annonces ne sont plus visibles sur la plateforme. Si vous pensez qu'il s'agit d'une erreur, 
-                  contactez-nous à <a href="mailto:contact@diamov.com" className="underline">contact@diamov.com</a>
-                </p>
-              </div>
+    <DashboardLayout
+      brand="DIAMOV"
+      subtitle="Espace vendeur"
+      items={navItems}
+      activeId={activeTab}
+      onLogout={handleLogout}
+      topBanner={
+        <div className="space-y-4 lg:space-y-6">
+          {/* Top actions row */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div>
+              <h1 className="text-xl lg:text-2xl font-bold text-gray-900">Tableau de bord</h1>
+              <p className="text-neutral-400 text-sm mt-1">Bienvenue, {currentUser?.name || "Vendeur"}</p>
             </div>
-          </div>
-        )}
-
-        {/* Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-          <div className="bg-white rounded-2xl border border-neutral-200 p-5">
-            <div className="flex items-center gap-4">
-              <div className="w-11 h-11 bg-brand-50 rounded-xl flex items-center justify-center">
-                <Package className="w-5 h-5 text-brand-800" />
-              </div>
-              <div>
-                <div className="text-2xl font-bold text-gray-900">{sellerListings.length}</div>
-                <div className="text-xs text-neutral-400">Annonces actives</div>
-              </div>
-            </div>
-          </div>
-          <div className="bg-white rounded-2xl border border-neutral-200 p-5">
-            <div className="flex items-center gap-4">
-              <div className="w-11 h-11 bg-orange-50 rounded-xl flex items-center justify-center">
-                <MessageSquare className="w-5 h-5 text-orange-500" />
-              </div>
-              <div>
-                <div className="text-2xl font-bold text-gray-900">{leads.length}</div>
-                <div className="text-xs text-neutral-400">Leads reçus</div>
-              </div>
-            </div>
-          </div>
-          <div className="bg-white rounded-2xl border border-neutral-200 p-5">
-            <div className="flex items-center gap-4">
-              <div className="w-11 h-11 bg-gold-50 rounded-xl flex items-center justify-center">
-                <Star className="w-5 h-5 text-gold-600" />
-              </div>
-              <div>
-                <div className="text-2xl font-bold text-gray-900">4.8</div>
-                <div className="text-xs text-neutral-400">Note moyenne</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Tabs */}
-        <div className="bg-white rounded-2xl border border-neutral-200 overflow-hidden">
-          <div className="border-b border-neutral-200 px-2 pt-2">
-            <div className="flex gap-1">
-              {tabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-2 px-5 py-3 rounded-t-xl text-sm font-medium transition-all ${
-                    activeTab === tab.id
-                      ? "bg-brand-50 text-brand-800 border-b-2 border-brand-800 -mb-px"
-                      : "text-neutral-400 hover:text-gray-700 hover:bg-neutral-100"
-                  }`}
+            <div className="flex items-center gap-2 flex-wrap">
+              {sellerId && (
+                <Link
+                  href={`/seller/${sellerId}`}
+                  className="flex items-center gap-2 px-3 py-2 border border-neutral-200 bg-white text-neutral-500 rounded-xl text-xs sm:text-sm font-medium hover:bg-neutral-100 transition-colors"
+                  title="Voir ma boutique"
                 >
-                  <tab.icon className="w-4 h-4" />
-                  {tab.label}
-                  {tab.count !== undefined && tab.count > 0 && (
-                    <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded-md ${
-                      activeTab === tab.id ? "bg-brand-800 text-white" : "bg-neutral-200 text-neutral-500"
-                    }`}>
-                      {tab.count}
-                    </span>
-                  )}
-                </button>
-              ))}
+                  <Store className="w-4 h-4" />
+                  <span className="hidden sm:inline">Ma boutique</span>
+                </Link>
+              )}
+              <Link
+                href="/seller/listings/new"
+                className="flex items-center gap-2 px-4 py-2 bg-brand-800 text-white rounded-xl text-xs sm:text-sm font-semibold hover:bg-brand-700 transition-all hover:shadow-lg hover:shadow-brand-800/20"
+              >
+                <Plus className="w-4 h-4" />
+                Nouvelle annonce
+              </Link>
             </div>
           </div>
 
-          <div className="p-6">
-            {/* Listings Tab */}
+          {/* Alerte si vendeur suspendu */}
+          {isSuspended && (
+            <div className="p-4 bg-red-50 border border-red-200 rounded-xl">
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="w-5 h-5 text-red-500 mt-0.5 shrink-0" />
+                <div>
+                  <h3 className="font-semibold text-red-700 text-sm">Votre compte est suspendu</h3>
+                  <p className="text-red-600 text-xs mt-1">
+                    Vos annonces ne sont plus visibles sur la plateforme. Si vous pensez qu&apos;il s&apos;agit d&apos;une erreur,
+                    contactez-nous à <a href="mailto:contact@diamov.com" className="underline">contact@diamov.com</a>
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Stats */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 lg:gap-4">
+            <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 bg-brand-50 rounded-xl flex items-center justify-center shrink-0">
+                  <Package className="w-5 h-5 text-brand-800" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-2xl font-bold text-gray-900">{sellerListings.length}</div>
+                  <div className="text-xs text-neutral-400">Annonces actives</div>
+                </div>
+              </div>
+            </div>
+            <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 bg-orange-50 rounded-xl flex items-center justify-center shrink-0">
+                  <MessageSquare className="w-5 h-5 text-orange-500" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-2xl font-bold text-gray-900">{leads.length}</div>
+                  <div className="text-xs text-neutral-400">Leads reçus</div>
+                </div>
+              </div>
+            </div>
+            <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 bg-gold-50 rounded-xl flex items-center justify-center shrink-0">
+                  <Star className="w-5 h-5 text-gold-600" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-2xl font-bold text-gray-900">4.8</div>
+                  <div className="text-xs text-neutral-400">Note moyenne</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+    >
+      <div className="bg-white rounded-2xl border border-neutral-200 overflow-hidden">
+        <div className="p-4 lg:p-6">
+          {/* Listings Tab */}
             {activeTab === "listings" && (
               <div className="space-y-3">
                 {sellerListings.length === 0 ? (
@@ -435,11 +418,8 @@ export default function SellerDashboardPage() {
                 </div>
               </div>
             )}
-          </div>
         </div>
       </div>
-
-      <Footer />
-    </div>
+    </DashboardLayout>
   )
 }
