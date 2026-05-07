@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useSearchParams, useRouter } from "next/navigation"
-import { Menu, LogOut, type LucideIcon } from "lucide-react"
+import { Menu, LogOut, ExternalLink, Home, ShoppingBag, RefreshCw, FileText, Info, type LucideIcon } from "lucide-react"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
 
@@ -17,6 +17,21 @@ export interface DashboardNavItem {
   /** Couleur du badge (par défaut neutre). Utiliser avec parcimonie. */
   badgeTone?: "default" | "danger" | "success" | "warning"
 }
+
+/** Lien vers une URL externe au dashboard (ex: pages publiques). */
+interface PublicLink {
+  href: string
+  label: string
+  icon: LucideIcon
+}
+
+const PUBLIC_LINKS: PublicLink[] = [
+  { href: "/", label: "Accueil", icon: Home },
+  { href: "/boutique", label: "Boutique", icon: ShoppingBag },
+  { href: "/echanger", label: "Échanger", icon: RefreshCw },
+  { href: "/blog", label: "Blog", icon: FileText },
+  { href: "/a-propos", label: "À propos", icon: Info },
+]
 
 export interface DashboardLayoutProps {
   /** Titre principal affiché en haut de la zone contenu (mobile) et de la sidebar (desktop). */
@@ -116,6 +131,19 @@ export function DashboardLayout({
                 </li>
               ))}
             </ul>
+
+            <div className="mt-6 pt-4 border-t border-neutral-100">
+              <div className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-wider text-neutral-300">
+                Site public
+              </div>
+              <ul className="space-y-1">
+                {PUBLIC_LINKS.map((link) => (
+                  <li key={link.href}>
+                    <PublicNavLink link={link} />
+                  </li>
+                ))}
+              </ul>
+            </div>
           </nav>
 
           {onLogout && (
@@ -156,6 +184,28 @@ export function DashboardLayout({
                   </li>
                 ))}
               </ul>
+
+              <div className="mt-6 pt-4 border-t border-neutral-100">
+                <div className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-wider text-neutral-300">
+                  Site public
+                </div>
+                <ul className="space-y-1">
+                  {PUBLIC_LINKS.map((link) => (
+                    <li key={link.href}>
+                      <Link
+                        href={link.href}
+                        onClick={() => setMobileOpen(false)}
+                        className="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-neutral-500 hover:bg-neutral-100 hover:text-gray-900 transition-colors"
+                      >
+                        <link.icon className="w-4 h-4 shrink-0 text-neutral-400 group-hover:text-gray-700" />
+                        <span className="flex-1 truncate">{link.label}</span>
+                        <ExternalLink className="w-3.5 h-3.5 text-neutral-300 group-hover:text-neutral-400" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
               {onLogout && (
                 <div className="pt-3 mt-3 border-t border-neutral-100">
                   <button
@@ -178,7 +228,7 @@ export function DashboardLayout({
         <div className="flex-1 min-w-0 flex flex-col">
           {/* Header mobile (sticky) avec bouton menu */}
           <header className="lg:hidden sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-neutral-200">
-            <div className="flex items-center gap-3 px-4 py-3">
+            <div className="flex items-center gap-2 px-4 py-3">
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
@@ -187,7 +237,7 @@ export function DashboardLayout({
               >
                 <Menu className="w-5 h-5 text-gray-900" />
               </button>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <div className="text-sm font-semibold text-gray-900 truncate">
                   {activeItem?.label ?? brand}
                 </div>
@@ -195,6 +245,14 @@ export function DashboardLayout({
                   <div className="text-[11px] text-neutral-400 truncate">{subtitle}</div>
                 )}
               </div>
+              <Link
+                href="/"
+                aria-label="Voir le site public"
+                className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-50 text-brand-800 hover:bg-brand-100 transition-colors text-xs font-semibold"
+              >
+                <Home className="w-3.5 h-3.5" />
+                Site
+              </Link>
             </div>
           </header>
 
@@ -258,5 +316,20 @@ function NavLinkContent({ item, isActive }: { item: DashboardNavItem; isActive: 
         </span>
       )}
     </div>
+  )
+}
+
+function PublicNavLink({ link }: { link: PublicLink }) {
+  const Icon = link.icon
+  return (
+    <Link
+      href={link.href}
+      prefetch={false}
+      className="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-neutral-500 hover:bg-neutral-100 hover:text-gray-900 transition-colors"
+    >
+      <Icon className="w-4 h-4 shrink-0 text-neutral-400 group-hover:text-gray-700" />
+      <span className="flex-1 truncate">{link.label}</span>
+      <ExternalLink className="w-3.5 h-3.5 text-neutral-300 group-hover:text-neutral-400" />
+    </Link>
   )
 }
