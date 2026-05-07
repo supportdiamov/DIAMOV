@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 
+export const runtime = "nodejs"
+export const maxDuration = 30
+
 export async function POST(request: Request) {
   try {
     const body = await request.json()
 
-    const { userId, shopName, whatsapp, city, address, description, proofPhotos } = body
+    const { userId, shopName, whatsapp, city, address, description, proofPhotos, shopLogo, coverImage } = body
 
     if (!userId || !shopName || !whatsapp || !city) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
@@ -37,6 +40,8 @@ export async function POST(request: Request) {
         city,
         address,
         description,
+        shopLogo: typeof shopLogo === "string" ? shopLogo : null,
+        coverImage: typeof coverImage === "string" ? coverImage : null,
         proofPhotos: proofPhotos || [],
         status: "PENDING_REVIEW",
       },

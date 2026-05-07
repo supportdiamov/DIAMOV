@@ -2,6 +2,21 @@ import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { Shield, Users, Smartphone, TrendingUp, CheckCircle, Mail, MapPin } from "lucide-react"
 import { prisma } from "@/lib/prisma"
+import type { Metadata } from "next"
+
+export const metadata: Metadata = {
+  title: "À propos de DIAMOV | Marketplace iPhone au Sénégal",
+  description:
+    "DIAMOV, la marketplace #1 d'iPhones au Sénégal : vendeurs vérifiés, transactions sécurisées, contact WhatsApp direct. Découvrez notre mission et notre équipe.",
+  keywords: ["DIAMOV", "à propos", "marketplace iPhone Sénégal", "Dakar"],
+  alternates: { canonical: "/a-propos" },
+  openGraph: {
+    title: "À propos de DIAMOV",
+    description: "La marketplace #1 d'iPhones au Sénégal.",
+    url: "/a-propos",
+    type: "website",
+  },
+}
 
 export default async function AboutPage() {
   const totalListings = await prisma.listing.count({ where: { status: "PUBLISHED" } })

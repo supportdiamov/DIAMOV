@@ -25,6 +25,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           whatsapp: application.whatsapp,
           city: application.city,
           description: application.description || "",
+          logo: application.shopLogo,
+          coverImage: application.coverImage,
           verified: true,
         },
       })

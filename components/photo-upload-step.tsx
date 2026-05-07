@@ -3,8 +3,9 @@
 import type React from "react"
 
 import { useState } from "react"
-import { Camera, Upload, X, Check } from "lucide-react"
+import { Camera, Upload, X, Check, Loader2 } from "lucide-react"
 import Image from "next/image"
+import { compressImage } from "@/lib/image-compression"
 
 interface PhotoSlot {
   id: string
@@ -52,22 +53,28 @@ interface PhotoUploadStepProps {
 
 export function PhotoUploadStep({ photos, onPhotosChange }: PhotoUploadStepProps) {
   const [dragOver, setDragOver] = useState<string | null>(null)
+  const [busySlot, setBusySlot] = useState<string | null>(null)
+  const [errorBySlot, setErrorBySlot] = useState<Record<string, string>>({})
 
-  const handleFileSelect = (slotId: string, file: File) => {
+  const handleFileSelect = async (slotId: string, file: File) => {
     if (!file.type.startsWith("image/")) {
-      alert("Veuillez sélectionner une image")
+      setErrorBySlot((prev) => ({ ...prev, [slotId]: "Veuillez sélectionner une image." }))
       return
     }
-
-    // Convert to base64 for preview and storage
-    const reader = new FileReader()
-    reader.onloadend = () => {
-      onPhotosChange({
-        ...photos,
-        [slotId]: reader.result as string,
-      })
+    setErrorBySlot((prev) => ({ ...prev, [slotId]: "" }))
+    setBusySlot(slotId)
+    try {
+      const dataUrl = await compressImage(file, { maxDimension: 1280, quality: 0.78 })
+      onPhotosChange({ ...photos, [slotId]: dataUrl })
+    } catch (err) {
+      console.error("compressImage error:", err)
+      setErrorBySlot((prev) => ({
+        ...prev,
+        [slotId]: "Impossible de traiter cette image. Réessayez avec une autre photo.",
+      }))
+    } finally {
+      setBusySlot(null)
     }
-    reader.readAsDataURL(file)
   }
 
   const handleDrop = (slotId: string, e: React.DragEvent) => {
@@ -76,7 +83,7 @@ export function PhotoUploadStep({ photos, onPhotosChange }: PhotoUploadStepProps
 
     const file = e.dataTransfer.files[0]
     if (file) {
-      handleFileSelect(slotId, file)
+      void handleFileSelect(slotId, file)
     }
   }
 
@@ -146,6 +153,11 @@ export function PhotoUploadStep({ photos, onPhotosChange }: PhotoUploadStepProps
                           <X className="w-4 h-4" />
                         </button>
                       </div>
+                    ) : busySlot === slot.id ? (
+                      <div className="flex items-center justify-center gap-2 h-10 text-xs text-neutral-500">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Compression de l&apos;image...
+                      </div>
                     ) : (
                       <div className="flex gap-2">
                         <label className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-white border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
@@ -156,9 +168,11 @@ export function PhotoUploadStep({ photos, onPhotosChange }: PhotoUploadStepProps
                             accept="image/*"
                             capture="environment"
                             className="hidden"
+                            disabled={busySlot === slot.id}
                             onChange={(e) => {
                               const file = e.target.files?.[0]
                               if (file) handleFileSelect(slot.id, file)
+                              e.target.value = ""
                             }}
                           />
                         </label>
@@ -169,13 +183,18 @@ export function PhotoUploadStep({ photos, onPhotosChange }: PhotoUploadStepProps
                             type="file"
                             accept="image/*"
                             className="hidden"
+                            disabled={busySlot === slot.id}
                             onChange={(e) => {
                               const file = e.target.files?.[0]
                               if (file) handleFileSelect(slot.id, file)
+                              e.target.value = ""
                             }}
                           />
                         </label>
                       </div>
+                    )}
+                    {errorBySlot[slot.id] && (
+                      <p className="text-xs text-red-600 mt-2">{errorBySlot[slot.id]}</p>
                     )}
                   </div>
                 </div>

@@ -8,7 +8,11 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-10 mb-10">
           <div>
             <div className="flex items-center gap-2 mb-4">
-              <img src="/logo-diamov.png" alt="DIAMOV" className="h-12 w-auto" />
+              <img
+                src="/logo-diamov.png"
+                alt="DIAMOV"
+                className="h-12 w-auto opacity-95 [filter:brightness(0)_invert(1)]"
+              />
             </div>
             <p className="text-brand-300 text-sm leading-relaxed">
               La marketplace #1 pour acheter et échanger des iPhones au Sénégal. Vendeurs vérifiés, transactions sécurisées.

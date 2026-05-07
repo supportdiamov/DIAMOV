@@ -66,6 +66,7 @@ model User {
 
   seller             Seller?
   sellerApplications SellerApplication[]
+  passwordResets     PasswordResetToken[]
 
   @@map("users")
 }
@@ -77,6 +78,7 @@ model Seller {
   city        String
   whatsapp    String
   logo        String?
+  coverImage  String?  @map("cover_image")
   description String?
   verified    Boolean  @default(false)
   suspended   Boolean  @default(false)
@@ -120,8 +122,8 @@ model Listing {
 model Lead {
   id              String     @id @default(uuid())
   type            LeadType
-  listingId       String     @map("listing_id")
-  sellerId        String     @map("seller_id")
+  listingId       String?    @map("listing_id")
+  sellerId        String?    @map("seller_id")
   clientName      String     @map("client_name")
   clientEmail     String?    @map("client_email")
   clientPhone     String     @map("client_phone")
@@ -131,8 +133,8 @@ model Lead {
   exchangeDetails Json?      @map("exchange_details")
   createdAt       DateTime   @default(now()) @map("created_at")
 
-  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
-  seller  Seller  @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  listing Listing? @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  seller  Seller?  @relation(fields: [sellerId], references: [id], onDelete: Cascade)
 
   @@map("leads")
 }
@@ -145,6 +147,8 @@ model SellerApplication {
   city            String
   address         String?
   description     String?
+  shopLogo        String?           @map("shop_logo")
+  coverImage      String?           @map("cover_image")
   proofPhotos     String[]          @map("proof_photos")
   status          ApplicationStatus @default(PENDING_REVIEW)
   rejectionReason String?           @map("rejection_reason")
@@ -214,4 +218,18 @@ model BlogPost {
   updatedAt   DateTime @updatedAt @map("updated_at")
 
   @@map("blog_posts")
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  tokenHash String   @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
 }

@@ -8,18 +8,25 @@ import "./globals.css"
 const _geist = Geist({ subsets: ["latin"] })
 const _geistMono = Geist_Mono({ subsets: ["latin"] })
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://diamov.com"
+
 export const metadata: Metadata = {
-  title: "DIAMOV - Achat, Vente et Échange d'iPhones au Sénégal",
+  title: {
+    default: "DIAMOV - Achat, Vente et Échange d'iPhones au Sénégal",
+    template: "%s | DIAMOV",
+  },
   description: "DIAMOV est la marketplace #1 pour acheter, vendre et échanger des iPhones au Sénégal. Vendeurs vérifiés, prix transparents, contact WhatsApp direct. iPhone 15, 14, 13, 12 disponibles à Dakar, Thiès, Saint-Louis et partout au Sénégal.",
   keywords: ["iPhone Sénégal", "acheter iPhone Dakar", "vendre iPhone", "échange iPhone", "iPhone occasion Sénégal", "iPhone 15", "iPhone 14", "iPhone 13", "marketplace iPhone", "DIAMOV"],
   authors: [{ name: "DIAMOV" }],
   creator: "DIAMOV",
   publisher: "DIAMOV",
-  robots: "index, follow",
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
+  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     locale: "fr_SN",
-    url: "https://diamov.com",
+    url: SITE_URL,
     siteName: "DIAMOV",
     title: "DIAMOV - Achat, Vente et Échange d'iPhones au Sénégal",
     description: "La marketplace #1 pour acheter, vendre et échanger des iPhones au Sénégal. Vendeurs vérifiés, transactions sécurisées.",
@@ -42,7 +49,34 @@ export const metadata: Metadata = {
     icon: "/favicon.png",
     apple: "/favicon.png",
   },
-  metadataBase: new URL("https://diamov.com"),
+  metadataBase: new URL(SITE_URL),
+}
+
+const organizationJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "DIAMOV",
+  url: SITE_URL,
+  logo: `${SITE_URL}/logo-diamov.png`,
+  email: "contact@diamov.com",
+  sameAs: [] as string[],
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Dakar",
+    addressCountry: "SN",
+  },
+}
+
+const websiteJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "DIAMOV",
+  url: SITE_URL,
+  potentialAction: {
+    "@type": "SearchAction",
+    target: `${SITE_URL}/boutique?q={search_term_string}`,
+    "query-input": "required name=search_term_string",
+  },
 }
 
 export default function RootLayout({
@@ -52,7 +86,15 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fr">
-      <body className={`font-sans antialiased`} suppressHydrationWarning>
+      <body className="font-sans antialiased overflow-x-hidden" suppressHydrationWarning>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+        />
         {children}
         <ChatWidgetProvider />
         <Analytics />

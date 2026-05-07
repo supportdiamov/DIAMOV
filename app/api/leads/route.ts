@@ -2,6 +2,9 @@ import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import type { Prisma } from "@prisma/client"
 
+export const runtime = "nodejs"
+export const maxDuration = 30
+
 export async function POST(request: Request) {
   try {
     const body = await request.json()
@@ -20,7 +23,7 @@ export async function POST(request: Request) {
         listingId: listingId || null,
         sellerId: sellerId || null,
         clientName,
-        clientEmail,
+        clientEmail: clientEmail || null,
         clientPhone,
         clientCity,
         message: message || "",

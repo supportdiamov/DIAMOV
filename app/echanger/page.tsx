@@ -6,19 +6,13 @@ import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { RefreshCw, CheckCircle2, MessageCircle } from "lucide-react"
 import { getSession } from "@/lib/auth"
-import { iPhoneModels, capacities, conditions, cities } from "@/lib/data"
+import { iPhoneModels, getValidCapacities, conditions, cities } from "@/lib/data"
 import type { Listing } from "@/lib/types"
 import type { iPhoneModel, Capacity, Condition, ExchangeDetails, PhoneConditionDetails } from "@/lib/types"
 import { buildWhatsAppLink, formatExchangeMessage } from "@/lib/whatsapp"
 import { PhotoUploadStep } from "@/components/photo-upload-step"
 
 type Step = 1 | 2 | 3 | 4 | 5
-
-const getValidCapacities = (model: iPhoneModel): Capacity[] => {
-  // This function should return valid capacities for the given model
-  // For demonstration, it returns all capacities
-  return capacities
-}
 
 export default function ExchangePage() {
   const searchParams = useSearchParams()
@@ -52,7 +46,7 @@ export default function ExchangePage() {
   const [clientPhone, setClientPhone] = useState("")
   const [clientCity, setClientCity] = useState("")
 
-  const [currentValidCapacities, setCurrentValidCapacities] = useState<Capacity[]>(capacities)
+  const [currentValidCapacities, setCurrentValidCapacities] = useState<Capacity[]>([])
 
   // Pré-remplir les infos si l'utilisateur est connecté
   useEffect(() => {
@@ -64,7 +58,7 @@ export default function ExchangePage() {
       setClientCity(session.user.city || "")
     }
   }, [])
-  const [desiredValidCapacities, setDesiredValidCapacities] = useState<Capacity[]>(capacities)
+  const [desiredValidCapacities, setDesiredValidCapacities] = useState<Capacity[]>([])
   const [targetListing, setTargetListing] = useState<Listing | null>(null)
 
   useEffect(() => {
@@ -74,6 +68,8 @@ export default function ExchangePage() {
       if (currentCapacity && !validCaps.includes(currentCapacity)) {
         setCurrentCapacity("")
       }
+    } else {
+      setCurrentValidCapacities([])
     }
   }, [currentModel])
 
@@ -84,6 +80,8 @@ export default function ExchangePage() {
       if (desiredCapacity && !validCaps.includes(desiredCapacity)) {
         setDesiredCapacity("")
       }
+    } else {
+      setDesiredValidCapacities([])
     }
   }, [desiredModel])
 
@@ -141,9 +139,11 @@ export default function ExchangePage() {
   }
 
   const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   const handleSubmit = async () => {
     setSubmitting(true)
+    setSubmitError(null)
 
     const conditionDetails: PhoneConditionDetails = {
       screenStatus: screenStatus as "never_changed" | "changed" | "cracked",
@@ -174,24 +174,42 @@ export default function ExchangePage() {
           listingId: targetListing?.id || null,
           sellerId: targetListing?.sellerId || null,
           clientName,
+          clientEmail: clientEmail || null,
           clientPhone,
           clientCity,
           message: `Échange: ${currentModel} ${currentCapacity} ${currentCondition}`,
-          exchangeDetails,
+          // Photos lourdes : on les transmet via WhatsApp si possible, pas en DB
+          exchangeDetails: { ...exchangeDetails, currentPhotos: undefined },
         }),
       })
-      
-      // Save lead ID to localStorage for client tracking
-      if (res.ok) {
-        const data = await res.json()
-        if (data.lead?.id) {
+
+      if (!res.ok) {
+        let errMsg = "Erreur lors de l'envoi de la demande. Réessayez ou contactez-nous."
+        if (res.status === 413) errMsg = "La demande est trop volumineuse. Réduisez le nombre de photos et réessayez."
+        try {
+          const data = await res.json()
+          if (data?.error) errMsg = data.error
+        } catch {}
+        setSubmitError(errMsg)
+        setSubmitting(false)
+        return
+      }
+
+      const data = await res.json()
+      if (data.lead?.id && typeof window !== "undefined") {
+        try {
           const myExchanges: string[] = JSON.parse(localStorage.getItem("my-exchanges") || "[]")
           myExchanges.push(data.lead.id)
           localStorage.setItem("my-exchanges", JSON.stringify(myExchanges))
+        } catch {
+          // localStorage peut être bloqué (mode privé Safari) — non bloquant
         }
       }
     } catch (err) {
       console.error("Error creating lead:", err)
+      setSubmitError("Connexion impossible. Vérifiez votre réseau et réessayez.")
+      setSubmitting(false)
+      return
     }
 
     // Si on a une annonce spécifique, ouvrir WhatsApp du vendeur
@@ -254,10 +272,10 @@ export default function ExchangePage() {
   }
 
   return (
-    <div className="min-h-screen bg-neutral-100">
+    <div className="min-h-screen bg-neutral-100 overflow-x-hidden">
       <Header />
 
-      <div className="max-w-3xl mx-auto px-4 lg:px-8 py-12">
+      <div className="max-w-3xl mx-auto px-4 lg:px-8 py-12 pb-28 md:pb-12">
         {/* Header */}
         <div className="text-center mb-8">
           <div className="w-14 h-14 bg-brand-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
@@ -683,40 +701,50 @@ export default function ExchangePage() {
               </div>
             </div>
           )}
+        </div>
 
-          {/* Navigation buttons */}
-          <div className="flex gap-3 mt-8">
-            {currentStep > 1 && (
-              <button
-                onClick={handleBack}
-                className="flex-1 px-6 py-3 border border-neutral-200 text-neutral-500 rounded-xl font-semibold hover:bg-neutral-100 transition-colors"
-              >
-                Retour
-              </button>
+        <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-neutral-200 bg-white/95 backdrop-blur-md shadow-[0_-4px_20px_rgba(0,0,0,0.06)] md:static md:z-0 md:border-0 md:bg-transparent md:shadow-none">
+          <div className="max-w-3xl mx-auto px-4 lg:px-8 flex flex-col gap-2 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:py-0 md:pb-0 md:mt-8">
+            {submitError && (
+              <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-2.5 text-sm text-red-700">
+                {submitError}
+              </div>
             )}
-            {currentStep < 5 ? (
-              <button
-                onClick={handleNext}
-                disabled={
-                  (currentStep === 1 && !canProceedStep1) ||
-                  (currentStep === 2 && !canProceedStep2) ||
-                  (currentStep === 3 && !canProceedStep3) ||
-                  (currentStep === 4 && !canProceedStep4)
-                }
-                className="flex-1 px-6 py-3 bg-brand-800 text-white rounded-xl font-semibold hover:bg-brand-700 disabled:bg-neutral-200 disabled:text-neutral-400 disabled:cursor-not-allowed transition-all hover:shadow-lg hover:shadow-brand-800/20"
-              >
-                Continuer
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleSubmit}
-                disabled={submitting}
-                className="flex-1 px-6 py-3 bg-green-500 text-white rounded-xl font-semibold hover:bg-green-600 disabled:bg-neutral-300 disabled:cursor-not-allowed transition-all hover:shadow-lg hover:shadow-green-500/20"
-              >
-                {submitting ? "Envoi en cours..." : "Envoyer ma demande"}
-              </button>
-            )}
+            <div className="flex gap-3">
+              {currentStep > 1 && (
+                <button
+                  type="button"
+                  onClick={handleBack}
+                  className="flex-1 px-6 py-3 border border-neutral-200 text-neutral-500 rounded-xl font-semibold hover:bg-neutral-100 transition-colors"
+                >
+                  Retour
+                </button>
+              )}
+              {currentStep < 5 ? (
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  disabled={
+                    (currentStep === 1 && !canProceedStep1) ||
+                    (currentStep === 2 && !canProceedStep2) ||
+                    (currentStep === 3 && !canProceedStep3) ||
+                    (currentStep === 4 && !canProceedStep4)
+                  }
+                  className="flex-1 px-6 py-3 bg-brand-800 text-white rounded-xl font-semibold hover:bg-brand-700 disabled:bg-neutral-200 disabled:text-neutral-400 disabled:cursor-not-allowed transition-all hover:shadow-lg hover:shadow-brand-800/20"
+                >
+                  Continuer
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleSubmit}
+                  disabled={submitting}
+                  className="flex-1 px-6 py-3 bg-green-500 text-white rounded-xl font-semibold hover:bg-green-600 disabled:bg-neutral-300 disabled:cursor-not-allowed transition-all hover:shadow-lg hover:shadow-green-500/20"
+                >
+                  {submitting ? "Envoi en cours..." : "Envoyer ma demande"}
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>

@@ -1,5 +1,14 @@
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
+import type { Metadata } from "next"
+
+export const metadata: Metadata = {
+  title: "Conditions Générales d'Utilisation | DIAMOV",
+  description:
+    "Conditions générales d'utilisation de la marketplace DIAMOV : règles, droits et obligations des utilisateurs.",
+  alternates: { canonical: "/cgu" },
+  robots: { index: true, follow: true },
+}
 
 export default function CGUPage() {
   return (

@@ -24,6 +24,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Email ou mot de passe incorrect" }, { status: 401 })
     }
 
+    if (user.role === "SELLER" && user.seller?.suspended) {
+      return NextResponse.json(
+        {
+          error:
+            "Votre compte vendeur est suspendu. Vos annonces ne sont plus visibles. Contactez contact@diamov.com pour plus d'informations.",
+        },
+        { status: 403 },
+      )
+    }
+
     // Return user data without password
     const { password: _, ...userWithoutPassword } = user
 

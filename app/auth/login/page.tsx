@@ -4,6 +4,7 @@ import type React from "react"
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import Link from "next/link"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { login, register } from "@/lib/auth"
@@ -227,9 +228,12 @@ export default function LoginPage() {
           {authMode === "login" && (
             <div className="mt-5 space-y-3">
               <p className="text-center text-sm text-neutral-400">
-                <a href="mailto:contact@diamov.com?subject=Mot de passe oublié" className="text-brand-800 hover:text-brand-600 font-medium">
+                <Link
+                  href="/auth/forgot-password"
+                  className="text-brand-800 hover:text-brand-600 font-medium"
+                >
                   Mot de passe oublié ?
-                </a>
+                </Link>
               </p>
               <p className="text-center text-sm text-neutral-400">
                 Pas encore de compte ?{" "}

@@ -102,6 +102,10 @@ export function ReportSellerButton({ sellerId, sellerName }: ReportSellerButtonP
             </div>
 
             <form onSubmit={handleSubmit} className="p-5 space-y-4">
+              <p className="text-xs text-neutral-500 leading-relaxed bg-neutral-50 border border-neutral-100 rounded-xl p-3">
+                Votre signalement est enregistré dans l&apos;espace sécurisé DIAMOV et examiné par notre équipe (onglet
+                Signalements). Nous pouvons vous recontacter si des précisions sont nécessaires.
+              </p>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1.5">
                   Votre nom <span className="text-red-500">*</span>

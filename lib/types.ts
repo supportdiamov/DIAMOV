@@ -21,6 +21,7 @@ export interface Seller {
   city: string
   whatsapp: string
   logo?: string | null
+  coverImage?: string | null
   description?: string | null
   verified: boolean
   suspended: boolean
@@ -105,9 +106,9 @@ export type LeadStatus = "NEW" | "REPLIED" | "CLOSED"
 export interface Lead {
   id: string
   type: LeadType
-  listingId: string
+  listingId?: string | null
   listing?: Listing | null
-  sellerId: string
+  sellerId?: string | null
   seller?: Seller | null
   clientName: string
   clientEmail?: string | null
@@ -153,6 +154,8 @@ export interface SellerApplication {
   city: string
   address?: string | null
   description?: string | null
+  shopLogo?: string | null
+  coverImage?: string | null
   proofPhotos: string[]
   status: "PENDING_REVIEW" | "APPROVED" | "REJECTED"
   rejectionReason?: string | null

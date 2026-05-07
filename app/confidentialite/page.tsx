@@ -1,5 +1,14 @@
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
+import type { Metadata } from "next"
+
+export const metadata: Metadata = {
+  title: "Politique de confidentialité | DIAMOV",
+  description:
+    "Politique de confidentialité DIAMOV : comment nous collectons, utilisons et protégeons vos données personnelles au Sénégal.",
+  alternates: { canonical: "/confidentialite" },
+  robots: { index: true, follow: true },
+}
 
 export default function PrivacyPage() {
   return (

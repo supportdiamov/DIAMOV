@@ -145,8 +145,8 @@ export default function SellerDashboardPage() {
               onClick={handleLogout}
               className="flex items-center gap-2 px-4 py-2.5 border border-neutral-200 bg-white text-red-500 rounded-xl text-sm font-medium hover:bg-red-50 transition-colors"
             >
-              <LogOut className="w-4 h-4" />
-              <span className="hidden sm:inline">Déconnexion</span>
+              <LogOut className="w-4 h-4 shrink-0" />
+              <span>Déconnexion</span>
             </button>
           </div>
         </div>

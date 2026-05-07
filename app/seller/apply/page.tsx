@@ -6,9 +6,10 @@ import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
-import { Store, CheckCircle2, Upload, X, ShieldCheck, Camera, FileText, CreditCard, Clock, AlertCircle } from "lucide-react"
+import { Store, CheckCircle2, Upload, X, ShieldCheck, Camera, FileText, CreditCard, Clock, AlertCircle, Loader2 } from "lucide-react"
 import { cities } from "@/lib/data"
 import { getCurrentUser, getSession } from "@/lib/auth"
+import { compressImage } from "@/lib/image-compression"
 
 export default function SellerApplyPage() {
   const router = useRouter()
@@ -46,6 +47,7 @@ export default function SellerApplyPage() {
   // Step 1: Informations boutique
   const [shopName, setShopName] = useState("")
   const [shopLogo, setShopLogo] = useState<string | null>(null)
+  const [shopCoverImage, setShopCoverImage] = useState<string | null>(null)
   const [whatsapp, setWhatsapp] = useState("")
   const [city, setCity] = useState("")
   const [address, setAddress] = useState("")
@@ -63,30 +65,49 @@ export default function SellerApplyPage() {
   const [shopPhotos, setShopPhotos] = useState<string[]>([])
   const [acceptRules, setAcceptRules] = useState(false)
 
+  const [uploadingType, setUploadingType] = useState<string | null>(null)
+  const [uploadError, setUploadError] = useState<string | null>(null)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+
   const progress = (currentStep / 3) * 100
 
   const canProceedStep1 = shopName && whatsapp && city
   const canProceedStep2 = ownerName && cniNumber && cniPhoto && cniPhotoVerso
   const canSubmit = acceptRules && shopPhotos.length >= 1
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>, type: "cni" | "cniVerso" | "shop" | "logo") => {
+  const handlePhotoUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    type: "cni" | "cniVerso" | "shop" | "logo" | "cover",
+  ) => {
     const files = e.target.files
     if (!files) return
-    Array.from(files).forEach((file) => {
-      const reader = new FileReader()
-      reader.onloadend = () => {
-        if (type === "cni") {
-          setCniPhoto(reader.result as string)
-        } else if (type === "cniVerso") {
-          setCniPhotoVerso(reader.result as string)
-        } else if (type === "logo") {
-          setShopLogo(reader.result as string)
-        } else {
-          setShopPhotos((prev) => [...prev, reader.result as string])
+    setUploadError(null)
+    setUploadingType(type)
+    try {
+      // Compression : CNI/logo plus stricte (1024 px), photos boutique 1280 px
+      const dim = type === "cni" || type === "cniVerso" || type === "logo" ? 1024 : 1280
+      const quality = 0.78
+
+      for (const file of Array.from(files)) {
+        if (!file.type.startsWith("image/")) {
+          setUploadError("Seules les images sont acceptées.")
+          continue
         }
+        const dataUrl = await compressImage(file, { maxDimension: dim, quality })
+        if (type === "cni") setCniPhoto(dataUrl)
+        else if (type === "cniVerso") setCniPhotoVerso(dataUrl)
+        else if (type === "logo") setShopLogo(dataUrl)
+        else if (type === "cover") setShopCoverImage(dataUrl)
+        else setShopPhotos((prev) => [...prev, dataUrl])
       }
-      reader.readAsDataURL(file)
-    })
+    } catch (err) {
+      console.error("compress error:", err)
+      setUploadError("Impossible de traiter cette image. Réessayez avec une autre photo.")
+    } finally {
+      setUploadingType(null)
+      // reset input pour permettre de re-uploader le même fichier
+      e.target.value = ""
+    }
   }
 
   const removeShopPhoto = (index: number) => {
@@ -98,13 +119,14 @@ export default function SellerApplyPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setSubmitting(true)
+    setSubmitError(null)
 
     try {
       const user = getCurrentUser()
       const userId = user?.id
 
       if (!userId) {
-        alert("Vous devez être connecté pour soumettre une candidature")
+        setSubmitError("Vous devez être connecté pour soumettre une candidature.")
         setSubmitting(false)
         router.push("/auth/login")
         return
@@ -117,6 +139,7 @@ export default function SellerApplyPage() {
           userId,
           shopName,
           shopLogo,
+          coverImage: shopCoverImage,
           whatsapp,
           city,
           address,
@@ -131,8 +154,16 @@ export default function SellerApplyPage() {
       })
 
       if (!res.ok) {
-        const data = await res.json()
-        alert(data.error || "Erreur lors de la soumission")
+        let msg = "Erreur lors de la soumission. Réessayez."
+        if (res.status === 413) {
+          msg = "Vos photos sont trop volumineuses. Réduisez le nombre de photos boutique et réessayez."
+        } else {
+          try {
+            const data = await res.json()
+            if (data?.error) msg = data.error
+          } catch {}
+        }
+        setSubmitError(msg)
         setSubmitting(false)
         return
       }
@@ -140,7 +171,7 @@ export default function SellerApplyPage() {
       setSubmitted(true)
     } catch (err) {
       console.error(err)
-      alert("Erreur de connexion")
+      setSubmitError("Connexion impossible. Vérifiez votre réseau et réessayez.")
       setSubmitting(false)
     }
   }
@@ -304,6 +335,31 @@ export default function SellerApplyPage() {
                       </label>
                     )}
                   </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
+                    Bannière de boutique <span className="text-neutral-300">(optionnel)</span>
+                  </label>
+                  <p className="text-xs text-neutral-400 mb-2">Image large pour votre page vendeur (paysage recommandé).</p>
+                  {shopCoverImage ? (
+                    <div className="relative w-full max-w-md">
+                      <img src={shopCoverImage} alt="Bannière" className="w-full h-28 rounded-xl object-cover border border-neutral-200" />
+                      <button
+                        type="button"
+                        onClick={() => setShopCoverImage(null)}
+                        className="absolute -top-1.5 -right-1.5 p-0.5 bg-red-500 text-white rounded-full hover:bg-red-600"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ) : (
+                    <label className="flex flex-col items-center justify-center w-full max-w-md h-24 border-2 border-dashed border-neutral-200 rounded-xl cursor-pointer hover:bg-neutral-100 transition-colors">
+                      <Camera className="w-5 h-5 text-neutral-300 mb-1" />
+                      <span className="text-[10px] text-neutral-400">Ajouter une bannière</span>
+                      <input type="file" accept="image/*" onChange={(e) => handlePhotoUpload(e, "cover")} className="hidden" />
+                    </label>
+                  )}
                 </div>
 
                 <div>
@@ -492,6 +548,13 @@ export default function SellerApplyPage() {
               </div>
             )}
 
+            {/* Erreurs (upload / submit) */}
+            {(uploadError || submitError) && (
+              <div className="mt-6 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+                {submitError || uploadError}
+              </div>
+            )}
+
             {/* Navigation */}
             <div className="flex gap-3 mt-8">
               {currentStep > 1 && (
@@ -508,7 +571,7 @@ export default function SellerApplyPage() {
                   Continuer
                 </button>
               ) : (
-                <button type="submit" disabled={!canSubmit || submitting}
+                <button type="submit" disabled={!canSubmit || submitting || uploadingType !== null}
                   className="flex-1 px-6 py-3 bg-brand-800 text-white rounded-xl font-semibold hover:bg-brand-700 disabled:bg-neutral-200 disabled:text-neutral-400 disabled:cursor-not-allowed transition-all hover:shadow-lg hover:shadow-brand-800/20">
                   {submitting ? "Envoi en cours..." : "Soumettre ma candidature"}
                 </button>
