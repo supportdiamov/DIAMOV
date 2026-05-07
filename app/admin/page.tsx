@@ -457,22 +457,22 @@ export default function AdminDashboardPage() {
                   <div className="space-y-3">
                     {applications.map((app) => (
                       <div key={app.id} className="border border-neutral-200 rounded-xl p-5 hover:border-brand-200 transition-all">
-                        <div className="flex items-start justify-between mb-4">
-                          <div className="flex items-start gap-3">
+                        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-4">
+                          <div className="flex items-start gap-3 min-w-0">
                             <div className="w-11 h-11 bg-brand-800 rounded-xl flex items-center justify-center text-white font-bold text-sm shrink-0">
                               {app.shopName.charAt(0)}
                             </div>
-                            <div>
-                              <h3 className="font-semibold text-gray-900">{app.shopName}</h3>
-                              <div className="flex items-center gap-3 mt-1 text-xs text-neutral-400">
-                                <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{app.city}</span>
-                                <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{app.whatsapp}</span>
+                            <div className="min-w-0">
+                              <h3 className="font-semibold text-gray-900 break-words">{app.shopName}</h3>
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-neutral-400">
+                                <span className="inline-flex items-center gap-1"><MapPin className="w-3 h-3 shrink-0" />{app.city}</span>
+                                <span className="inline-flex items-center gap-1"><Phone className="w-3 h-3 shrink-0" />{app.whatsapp}</span>
                               </div>
                             </div>
                           </div>
-                          <span className="text-xs text-neutral-300">{formatDate(app.createdAt)}</span>
+                          <span className="text-xs text-neutral-300 sm:shrink-0">{formatDate(app.createdAt)}</span>
                         </div>
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
                           {app.proofPhotos && app.proofPhotos.length > 0 && (
                             <button
                               onClick={() => setShowPhotosModal(app.proofPhotos)}
@@ -521,15 +521,15 @@ export default function AdminDashboardPage() {
                       <div key={seller.id} className={`border rounded-xl p-4 transition-all ${
                         seller.suspended ? "border-red-200 bg-red-50/30" : "border-neutral-200 hover:border-brand-200"
                       }`}>
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
+                        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                          <div className="flex items-start gap-3 min-w-0">
                             <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm shrink-0 ${
                               seller.suspended ? "bg-red-400" : "bg-brand-800"
                             }`}>
                               {seller.shopName.charAt(0)}
                             </div>
-                            <div>
-                              <div className="flex items-center gap-2">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
                                 <h3 className="font-semibold text-gray-900 text-sm">{seller.shopName}</h3>
                                 {seller.suspended && (
                                   <span className="px-2 py-0.5 bg-red-100 text-red-600 text-[11px] font-semibold rounded-lg">Suspendu</span>
@@ -541,14 +541,14 @@ export default function AdminDashboardPage() {
                                   <span className="px-2 py-0.5 bg-orange-50 text-orange-500 text-[11px] font-semibold rounded-lg">Non vérifié</span>
                                 )}
                               </div>
-                              <div className="flex items-center gap-3 mt-0.5 text-xs text-neutral-400">
-                                <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{seller.city}</span>
-                                <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{seller.whatsapp}</span>
-                                <span className="flex items-center gap-1"><Package className="w-3 h-3" />{seller._count?.listings ?? 0} annonces</span>
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-neutral-400">
+                                <span className="inline-flex items-center gap-1"><MapPin className="w-3 h-3 shrink-0" />{seller.city}</span>
+                                <span className="inline-flex items-center gap-1"><Phone className="w-3 h-3 shrink-0" />{seller.whatsapp}</span>
+                                <span className="inline-flex items-center gap-1"><Package className="w-3 h-3 shrink-0" />{seller._count?.listings ?? 0} annonces</span>
                               </div>
                             </div>
                           </div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 flex-wrap lg:justify-end lg:shrink-0">
                             <Link href={`/seller/${seller.id}`}
                               className="px-3 py-1.5 bg-neutral-100 text-neutral-500 rounded-lg text-xs font-medium hover:bg-neutral-200 flex items-center gap-1 transition-colors">
                               <Eye className="w-3 h-3" />
@@ -577,6 +577,7 @@ export default function AdminDashboardPage() {
                               </button>
                             )}
                             <button onClick={() => handleDeleteSeller(seller.id)}
+                              aria-label="Supprimer le vendeur"
                               className="px-3 py-1.5 bg-red-50 text-red-500 rounded-lg text-xs font-medium hover:bg-red-100 flex items-center gap-1 transition-colors">
                               <Trash2 className="w-3 h-3" />
                             </button>
@@ -602,7 +603,7 @@ export default function AdminDashboardPage() {
                   </div>
                 ) : (
                   <div>
-                    <div className="flex gap-2 mb-4">
+                    <div className="flex flex-wrap gap-2 mb-4">
                       <span className="px-3 py-1.5 bg-brand-50 text-brand-800 rounded-lg text-xs font-medium">
                         Total: {allUsers.length}
                       </span>
@@ -619,35 +620,35 @@ export default function AdminDashboardPage() {
                     <div className="space-y-2">
                       {allUsers.map((user) => (
                         <div key={user.id} className="border border-neutral-200 rounded-xl p-4 hover:border-brand-200 transition-all">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
+                          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                            <div className="flex items-start gap-3 min-w-0">
                               <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm shrink-0 ${
                                 user.role === "ADMIN" ? "bg-purple-600" : user.role === "SELLER" ? "bg-brand-800" : "bg-neutral-400"
                               }`}>
                                 {user.name?.charAt(0) || "?"}
                               </div>
-                              <div>
-                                <div className="flex items-center gap-2">
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap">
                                   <h3 className="font-semibold text-gray-900 text-sm">{user.name}</h3>
                                   <span className={`px-2 py-0.5 text-[11px] font-semibold rounded-lg ${
-                                    user.role === "ADMIN" ? "bg-purple-50 text-purple-600" : 
-                                    user.role === "SELLER" ? "bg-green-50 text-green-700" : 
+                                    user.role === "ADMIN" ? "bg-purple-50 text-purple-600" :
+                                    user.role === "SELLER" ? "bg-green-50 text-green-700" :
                                     "bg-neutral-100 text-neutral-500"
                                   }`}>
                                     {user.role === "ADMIN" ? "Admin" : user.role === "SELLER" ? "Vendeur" : "Client"}
                                   </span>
                                   {user.seller?.shopName && (
-                                    <span className="text-xs text-brand-600">({user.seller.shopName})</span>
+                                    <span className="text-xs text-brand-600 truncate">({user.seller.shopName})</span>
                                   )}
                                 </div>
-                                <div className="flex items-center gap-3 mt-0.5 text-xs text-neutral-400">
-                                  <span className="flex items-center gap-1"><Mail className="w-3 h-3" />{user.email}</span>
-                                  <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{user.phone}</span>
-                                  <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{user.city}</span>
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-neutral-400">
+                                  <span className="inline-flex items-center gap-1 min-w-0"><Mail className="w-3 h-3 shrink-0" /><span className="truncate">{user.email}</span></span>
+                                  <span className="inline-flex items-center gap-1"><Phone className="w-3 h-3 shrink-0" />{user.phone}</span>
+                                  <span className="inline-flex items-center gap-1"><MapPin className="w-3 h-3 shrink-0" />{user.city}</span>
                                 </div>
                               </div>
                             </div>
-                            <span className="text-xs text-neutral-300">{formatDate(user.createdAt)}</span>
+                            <span className="text-xs text-neutral-300 sm:shrink-0 sm:ml-2">{formatDate(user.createdAt)}</span>
                           </div>
                         </div>
                       ))}
@@ -676,24 +677,24 @@ export default function AdminDashboardPage() {
                         <div key={listing.id} className={`border rounded-xl p-4 transition-all ${
                           listing.status === "SUSPENDED" ? "border-red-200 bg-red-50/30" : "border-neutral-200 hover:border-brand-200"
                         }`}>
-                          <div className="flex gap-4">
+                          <div className="flex gap-3 sm:gap-4">
                             <img
                               src={listing.photos[0] || "/placeholder.svg"}
                               alt={listing.title}
-                              className="w-16 h-16 object-contain bg-neutral-100 rounded-xl shrink-0"
+                              className="w-14 h-14 sm:w-16 sm:h-16 object-contain bg-neutral-100 rounded-xl shrink-0"
                             />
                             <div className="flex-1 min-w-0">
-                              <div className="flex items-start justify-between gap-3 mb-1">
+                              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-1">
                                 <div className="min-w-0">
                                   <h3 className="font-semibold text-gray-900 text-sm truncate">{listing.title}</h3>
-                                  <div className="flex items-center gap-2 text-xs text-neutral-400 mt-0.5">
-                                    <span className="flex items-center gap-1"><Store className="w-3 h-3" />{listing.seller?.shopName}</span>
-                                    <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{listing.city}</span>
+                                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-neutral-400 mt-0.5">
+                                    <span className="inline-flex items-center gap-1 min-w-0"><Store className="w-3 h-3 shrink-0" /><span className="truncate">{listing.seller?.shopName}</span></span>
+                                    <span className="inline-flex items-center gap-1"><MapPin className="w-3 h-3 shrink-0" />{listing.city}</span>
                                   </div>
                                 </div>
-                                <div className="text-right shrink-0">
+                                <div className="sm:text-right sm:shrink-0">
                                   <div className="text-sm font-bold text-brand-800">{formatPrice(listing.priceCFA)} CFA</div>
-                                  <div className="flex items-center gap-1.5 justify-end mt-1">
+                                  <div className="flex items-center gap-1.5 sm:justify-end mt-1 flex-wrap">
                                     {isListingBoosted(listing) && (
                                       <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-orange-500 text-white">
                                         <Zap className="w-3 h-3" /> Boosté
@@ -865,9 +866,9 @@ export default function AdminDashboardPage() {
                       <div key={report.id} className={`border rounded-xl p-5 transition-all ${
                         report.status === "PENDING" ? "border-orange-200 bg-orange-50/30" : "border-neutral-200"
                       }`}>
-                        <div className="flex items-start justify-between mb-3">
-                          <div>
-                            <div className="flex items-center gap-2 mb-1">
+                        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-3">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 mb-1 flex-wrap">
                               <span className={`px-2.5 py-0.5 rounded-lg text-[11px] font-semibold ${
                                 report.status === "PENDING" ? "bg-orange-100 text-orange-600" :
                                 report.status === "REVIEWED" ? "bg-green-100 text-green-600" :
@@ -876,25 +877,25 @@ export default function AdminDashboardPage() {
                                 {report.status === "PENDING" ? "En attente" : report.status === "REVIEWED" ? "Traité" : "Rejeté"}
                               </span>
                             </div>
-                            <h3 className="font-semibold text-gray-900">Signalement contre : {report.seller?.shopName}</h3>
-                            <p className="text-sm text-red-600 font-medium mt-1">{report.reason}</p>
+                            <h3 className="font-semibold text-gray-900 break-words">Signalement contre : {report.seller?.shopName}</h3>
+                            <p className="text-sm text-red-600 font-medium mt-1 break-words">{report.reason}</p>
                             {report.description && (
-                              <p className="text-xs text-neutral-500 mt-2 bg-neutral-100 rounded-lg px-3 py-2">{report.description}</p>
+                              <p className="text-xs text-neutral-500 mt-2 bg-neutral-100 rounded-lg px-3 py-2 break-words">{report.description}</p>
                             )}
                           </div>
-                          <span className="text-xs text-neutral-300">{formatDate(report.createdAt)}</span>
+                          <span className="text-xs text-neutral-300 sm:shrink-0">{formatDate(report.createdAt)}</span>
                         </div>
-                        <div className="flex items-center gap-3 text-xs text-neutral-400 mb-3">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-400 mb-3">
                           <span>Par : {report.reporterName}</span>
-                          <span className="flex items-center gap-1"><Phone className="w-3 h-3" />{report.reporterPhone}</span>
+                          <span className="inline-flex items-center gap-1"><Phone className="w-3 h-3 shrink-0" />{report.reporterPhone}</span>
                         </div>
                         {report.adminNote && (
-                          <p className="text-xs text-neutral-500 mb-3 bg-brand-50 rounded-lg px-3 py-2">
+                          <p className="text-xs text-neutral-500 mb-3 bg-brand-50 rounded-lg px-3 py-2 break-words">
                             <span className="font-semibold">Note admin :</span> {report.adminNote}
                           </p>
                         )}
                         {report.status === "PENDING" && (
-                          <div className="flex gap-2">
+                          <div className="flex flex-wrap gap-2">
                             <button onClick={() => handleReviewReport(report.id, "REVIEWED")}
                               className="px-4 py-2 bg-green-500 text-white rounded-xl text-xs font-semibold hover:bg-green-600 transition-all flex items-center gap-1.5">
                               <Check className="w-3.5 h-3.5" />
@@ -1012,8 +1013,8 @@ export default function AdminDashboardPage() {
                   </div>
                 ) : (
                   <>
-                    <div className="flex items-center justify-between mb-6">
-                      <div className="flex gap-2">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+                      <div className="flex flex-wrap gap-2">
                         <span className="px-3 py-1.5 bg-brand-50 text-brand-800 rounded-lg text-xs font-medium">
                           Total: {blogPosts.length}
                         </span>
@@ -1023,7 +1024,7 @@ export default function AdminDashboardPage() {
                       </div>
                       <button
                         onClick={() => setShowBlogForm(true)}
-                        className="flex items-center gap-2 px-4 py-2 bg-brand-800 text-white rounded-xl text-sm font-semibold hover:bg-brand-700 transition-all"
+                        className="flex items-center justify-center gap-2 px-4 py-2 bg-brand-800 text-white rounded-xl text-sm font-semibold hover:bg-brand-700 transition-all sm:self-auto"
                       >
                         <Plus className="w-4 h-4" />
                         Nouvel article
@@ -1048,9 +1049,9 @@ export default function AdminDashboardPage() {
                       <div className="space-y-3">
                         {blogPosts.map((post) => (
                           <div key={post.id} className="bg-white rounded-xl border border-neutral-200 p-4">
-                            <div className="flex items-start justify-between gap-4">
+                            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                               <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2 mb-1">
+                                <div className="flex items-center gap-2 mb-1 flex-wrap">
                                   <h3 className="font-semibold text-gray-900 truncate">{post.title}</h3>
                                   <span className={`px-2 py-0.5 rounded text-[10px] font-medium ${
                                     post.published ? "bg-green-50 text-green-700" : "bg-yellow-50 text-yellow-700"
@@ -1061,7 +1062,7 @@ export default function AdminDashboardPage() {
                                 <p className="text-sm text-neutral-400 line-clamp-1">{post.excerpt}</p>
                                 <p className="text-xs text-neutral-300 mt-1">{formatDate(post.createdAt)}</p>
                               </div>
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-2 flex-wrap sm:shrink-0">
                                 <button
                                   onClick={() => handleTogglePublish(post)}
                                   className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
@@ -1081,6 +1082,7 @@ export default function AdminDashboardPage() {
                                 </button>
                                 <button
                                   onClick={() => handleDeleteBlogPost(post.id)}
+                                  aria-label="Supprimer l'article"
                                   className="px-3 py-1.5 bg-red-50 text-red-500 rounded-lg text-xs font-medium hover:bg-red-100 transition-colors"
                                 >
                                   <Trash2 className="w-3 h-3" />

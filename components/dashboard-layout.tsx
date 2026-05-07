@@ -198,7 +198,7 @@ export function DashboardLayout({
             </div>
           </header>
 
-          <main className="flex-1 px-4 lg:px-8 py-6 lg:py-8 max-w-7xl w-full mx-auto">
+          <main className="flex-1 px-4 lg:px-8 py-6 lg:py-8 max-w-7xl w-full mx-auto overflow-x-hidden">
             {topBanner && <div className="mb-6 lg:mb-8">{topBanner}</div>}
             {children}
           </main>

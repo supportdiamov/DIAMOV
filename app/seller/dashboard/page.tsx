@@ -235,12 +235,12 @@ export default function SellerDashboardPage() {
                     <div key={listing.id} className={`border rounded-xl p-4 transition-all group ${
                       listing.status === "SOLD" ? "border-green-200 bg-green-50/30" : "border-neutral-200 hover:border-brand-200"
                     }`}>
-                      <div className="flex gap-4">
-                        <div className="relative">
+                      <div className="flex gap-3 sm:gap-4">
+                        <div className="relative shrink-0">
                           <img
                             src={listing.photos[0] || "/placeholder.svg"}
                             alt={listing.title}
-                            className={`w-20 h-20 object-contain bg-neutral-100 rounded-xl shrink-0 ${listing.status === "SOLD" ? "opacity-60" : ""}`}
+                            className={`w-16 h-16 sm:w-20 sm:h-20 object-contain bg-neutral-100 rounded-xl shrink-0 ${listing.status === "SOLD" ? "opacity-60" : ""}`}
                           />
                           {listing.status === "SOLD" && (
                             <div className="absolute inset-0 flex items-center justify-center">
@@ -249,9 +249,9 @@ export default function SellerDashboardPage() {
                           )}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-start justify-between gap-3 mb-1">
+                          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1 sm:gap-3 mb-1">
                             <div className="min-w-0">
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-2 flex-wrap">
                                 <h3 className="font-semibold text-gray-900 text-sm truncate">{listing.title}</h3>
                                 {listing.status === "SOLD" && (
                                   <span className="px-2 py-0.5 bg-green-100 text-green-700 text-[11px] font-semibold rounded-lg">Vendu</span>
@@ -259,7 +259,7 @@ export default function SellerDashboardPage() {
                               </div>
                               <p className="text-xs text-neutral-400">{listing.model} • {listing.capacity}</p>
                             </div>
-                            <div className="text-right shrink-0">
+                            <div className="sm:text-right sm:shrink-0">
                               <div className="text-sm font-bold text-brand-800">{formatPrice(listing.priceCFA)} CFA</div>
                               {listing.featuredUntil && new Date(listing.featuredUntil) > new Date() && (
                                 <span className="inline-flex items-center gap-1 text-[11px] text-orange-500 font-semibold">
@@ -269,9 +269,9 @@ export default function SellerDashboardPage() {
                               )}
                             </div>
                           </div>
-                          <div className="flex items-center gap-3 text-xs text-neutral-400 mb-3">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-400 mb-3">
                             <span>{formatDate(listing.createdAt)}</span>
-                            <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{listing.city}</span>
+                            <span className="inline-flex items-center gap-1"><MapPin className="w-3 h-3 shrink-0" />{listing.city}</span>
                           </div>
                           <div className="flex flex-wrap gap-2">
                             <button
@@ -299,6 +299,7 @@ export default function SellerDashboardPage() {
                             </button>
                             <button
                               onClick={() => handleDeleteListing(listing.id)}
+                              aria-label="Supprimer l'annonce"
                               className="px-3 py-1.5 bg-red-50 text-red-500 rounded-lg text-xs font-medium hover:bg-red-100 flex items-center gap-1 transition-colors"
                             >
                               <Trash2 className="w-3 h-3" />
@@ -329,9 +330,9 @@ export default function SellerDashboardPage() {
                       <div key={lead.id} className={`border rounded-xl p-4 transition-all ${
                         lead.status === "NEW" ? "border-orange-200 bg-orange-50/30" : "border-neutral-200"
                       }`}>
-                        <div className="flex items-start justify-between mb-3">
-                          <div>
-                            <div className="flex items-center gap-2 mb-1.5">
+                        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-3">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 mb-1.5 flex-wrap">
                               <span className={`px-2.5 py-0.5 rounded-lg text-[11px] font-semibold ${
                                 lead.type === "BUY" ? "bg-brand-50 text-brand-800" : "bg-green-50 text-green-700"
                               }`}>
@@ -347,15 +348,15 @@ export default function SellerDashboardPage() {
                                 </span>
                               )}
                             </div>
-                            <h3 className="font-semibold text-gray-900 text-sm">{lead.clientName}</h3>
+                            <h3 className="font-semibold text-gray-900 text-sm break-words">{lead.clientName}</h3>
                             <p className="text-xs text-neutral-400">{lead.clientPhone}</p>
                           </div>
-                          <span className="text-xs text-neutral-300">{formatDate(new Date(lead.createdAt))}</span>
+                          <span className="text-xs text-neutral-300 sm:shrink-0">{formatDate(new Date(lead.createdAt))}</span>
                         </div>
-                        <p className="text-xs text-neutral-500 mb-3 bg-neutral-100 rounded-lg px-3 py-2">
+                        <p className="text-xs text-neutral-500 mb-3 bg-neutral-100 rounded-lg px-3 py-2 break-words">
                           Intéressé par : <span className="font-medium text-gray-700">{lead.listing?.title || "Annonce"}</span>
                         </p>
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
                           <button
                             onClick={() => handleContactClient({ client: lead.clientName, phone: lead.clientPhone, listing: lead.listing?.title })}
                             className="px-4 py-2 bg-green-500 text-white rounded-xl text-xs font-semibold hover:bg-green-600 transition-all flex items-center gap-1.5"
