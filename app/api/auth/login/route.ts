@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import bcrypt from "bcryptjs"
+import { issueTokenFor, setAuthCookieOnResponse } from "@/lib/auth-server"
+
+export const runtime = "nodejs"
 
 export async function POST(request: Request) {
   try {
@@ -34,14 +37,20 @@ export async function POST(request: Request) {
       )
     }
 
-    // Return user data without password
-    const { password: _, ...userWithoutPassword } = user
+    const token = issueTokenFor(user)
 
-    return NextResponse.json({
+    const { password: _password, ...userWithoutPassword } = user
+
+    const response = NextResponse.json({
       success: true,
       user: userWithoutPassword,
-      token: `token_${user.id}_${Date.now()}`,
+      // Le token est aussi renvoyé en body pour compat ascendante avec
+      // l'ancien client (lib/auth.ts) — mais l'authentification serveur
+      // se fait via le cookie httpOnly ci-dessous.
+      token,
     })
+
+    return setAuthCookieOnResponse(response, token)
   } catch (error) {
     console.error("Error during login:", error)
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })

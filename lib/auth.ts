@@ -112,6 +112,11 @@ export async function register(data: {
 // Logout
 export function logout(): void {
   clearSession()
+  // Best-effort : supprimer le cookie httpOnly côté serveur.
+  // Non bloquant : si l'appel échoue, le localStorage est déjà nettoyé.
+  if (typeof window !== "undefined") {
+    fetch("/api/auth/logout", { method: "POST", credentials: "include" }).catch(() => {})
+  }
 }
 
 // Check if user is authenticated

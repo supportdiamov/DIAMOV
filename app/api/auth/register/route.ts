@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import bcrypt from "bcryptjs"
+import { issueTokenFor, setAuthCookieOnResponse } from "@/lib/auth-server"
+
+export const runtime = "nodejs"
 
 export async function POST(request: Request) {
   try {
@@ -30,16 +33,20 @@ export async function POST(request: Request) {
       },
     })
 
-    const { password: _, ...userWithoutPassword } = user
+    const token = issueTokenFor(user)
 
-    return NextResponse.json(
+    const { password: _password, ...userWithoutPassword } = user
+
+    const response = NextResponse.json(
       {
         success: true,
         user: userWithoutPassword,
-        token: `token_${user.id}_${Date.now()}`,
+        token,
       },
-      { status: 201 }
+      { status: 201 },
     )
+
+    return setAuthCookieOnResponse(response, token)
   } catch (error) {
     console.error("Error during registration:", error)
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
