@@ -52,7 +52,13 @@ export async function POST(request: Request) {
 
     return setAuthCookieOnResponse(response, token)
   } catch (error) {
-    console.error("Error during login:", error)
+    // Log détaillé côté serveur (visible dans `pm2 logs diamov`)
+    // pour diagnostiquer rapidement les 500.
+    console.error("[/api/auth/login] FAILED", {
+      message: error instanceof Error ? error.message : String(error),
+      name: error instanceof Error ? error.name : undefined,
+      stack: error instanceof Error ? error.stack : undefined,
+    })
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
 }
