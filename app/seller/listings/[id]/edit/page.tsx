@@ -9,8 +9,9 @@ import { useRouter, useParams } from "next/navigation"
 import { getCurrentUser } from "@/lib/auth"
 import { iPhoneModels, capacities, conditions, colors, cities } from "@/lib/data"
 import type { iPhoneModel, Capacity, Condition, Color } from "@/lib/types"
-import { ArrowLeft, Upload, X } from "lucide-react"
+import { ArrowLeft, Upload, X, Loader2 } from "lucide-react"
 import Link from "next/link"
+import { uploadFileToCloudinary, UploadError } from "@/lib/upload-client"
 
 export default function EditListingPage() {
   const router = useRouter()
@@ -31,6 +32,8 @@ export default function EditListingPage() {
   const [description, setDescription] = useState("")
   const [allowExchange, setAllowExchange] = useState(true)
   const [photos, setPhotos] = useState<string[]>([])
+  const [photoUploading, setPhotoUploading] = useState(false)
+  const [photoError, setPhotoError] = useState<string | null>(null)
 
   useEffect(() => {
     const user = getCurrentUser()
@@ -67,17 +70,40 @@ export default function EditListingPage() {
       })
   }, [router, listingId])
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
-    if (!files) return
+    if (!files || files.length === 0) return
+    setPhotoError(null)
+    setPhotoUploading(true)
 
-    Array.from(files).forEach((file) => {
-      const reader = new FileReader()
-      reader.onloadend = () => {
-        setPhotos((prev) => [...prev, reader.result as string])
+    try {
+      const uploadedUrls: string[] = []
+      for (const file of Array.from(files)) {
+        if (!file.type.startsWith("image/")) {
+          setPhotoError("Seules les images sont acceptées.")
+          continue
+        }
+        const { url } = await uploadFileToCloudinary(file, {
+          folder: "listings",
+          maxDimension: 1280,
+          quality: 0.78,
+        })
+        uploadedUrls.push(url)
       }
-      reader.readAsDataURL(file)
-    })
+      if (uploadedUrls.length > 0) {
+        setPhotos((prev) => [...prev, ...uploadedUrls])
+      }
+    } catch (err) {
+      console.error("upload error:", err)
+      setPhotoError(
+        err instanceof UploadError
+          ? err.message
+          : "Impossible d'envoyer ces photos. Réessayez.",
+      )
+    } finally {
+      setPhotoUploading(false)
+      e.target.value = ""
+    }
   }
 
   const removePhoto = (index: number) => {
@@ -267,11 +293,34 @@ export default function EditListingPage() {
                     ))}
                   </div>
                 )}
-                <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50">
-                  <Upload className="w-8 h-8 text-gray-400 mb-2" />
-                  <span className="text-sm text-gray-600">Cliquez pour ajouter des photos</span>
-                  <input type="file" accept="image/*" multiple onChange={handlePhotoUpload} className="hidden" />
+                <label className={`flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg transition-colors ${
+                  photoUploading
+                    ? "border-blue-300 bg-blue-50/50 cursor-wait"
+                    : "border-gray-300 cursor-pointer hover:bg-gray-50"
+                }`}>
+                  {photoUploading ? (
+                    <>
+                      <Loader2 className="w-8 h-8 text-blue-500 mb-2 animate-spin" />
+                      <span className="text-sm text-gray-600">Envoi en cours…</span>
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="w-8 h-8 text-gray-400 mb-2" />
+                      <span className="text-sm text-gray-600">Cliquez pour ajouter des photos</span>
+                    </>
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handlePhotoUpload}
+                    disabled={photoUploading}
+                    className="hidden"
+                  />
                 </label>
+                {photoError && (
+                  <p className="text-xs text-red-600 mt-2">{photoError}</p>
+                )}
               </div>
             </div>
 
@@ -305,7 +354,7 @@ export default function EditListingPage() {
             <div className="flex gap-4">
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || photoUploading}
                 className="flex-1 px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isSubmitting ? "Enregistrement..." : "Enregistrer les modifications"}

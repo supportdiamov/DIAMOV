@@ -9,7 +9,7 @@ import { Footer } from "@/components/footer"
 import { Store, CheckCircle2, Upload, X, ShieldCheck, Camera, FileText, CreditCard, Clock, AlertCircle, Loader2 } from "lucide-react"
 import { cities } from "@/lib/data"
 import { getCurrentUser, getSession } from "@/lib/auth"
-import { compressImage } from "@/lib/image-compression"
+import { uploadFileToCloudinary, UploadError } from "@/lib/upload-client"
 
 export default function SellerApplyPage() {
   const router = useRouter()
@@ -84,28 +84,43 @@ export default function SellerApplyPage() {
     setUploadError(null)
     setUploadingType(type)
     try {
-      // Compression : CNI/logo plus stricte (1024 px), photos boutique 1280 px
       const dim = type === "cni" || type === "cniVerso" || type === "logo" ? 1024 : 1280
       const quality = 0.78
+
+      const folder =
+        type === "cni" || type === "cniVerso"
+          ? "seller-cni"
+          : type === "logo"
+            ? "seller-logos"
+            : type === "cover"
+              ? "seller-covers"
+              : "seller-photos"
 
       for (const file of Array.from(files)) {
         if (!file.type.startsWith("image/")) {
           setUploadError("Seules les images sont acceptées.")
           continue
         }
-        const dataUrl = await compressImage(file, { maxDimension: dim, quality })
-        if (type === "cni") setCniPhoto(dataUrl)
-        else if (type === "cniVerso") setCniPhotoVerso(dataUrl)
-        else if (type === "logo") setShopLogo(dataUrl)
-        else if (type === "cover") setShopCoverImage(dataUrl)
-        else setShopPhotos((prev) => [...prev, dataUrl])
+        const { url } = await uploadFileToCloudinary(file, {
+          folder,
+          maxDimension: dim,
+          quality,
+        })
+        if (type === "cni") setCniPhoto(url)
+        else if (type === "cniVerso") setCniPhotoVerso(url)
+        else if (type === "logo") setShopLogo(url)
+        else if (type === "cover") setShopCoverImage(url)
+        else setShopPhotos((prev) => [...prev, url])
       }
     } catch (err) {
-      console.error("compress error:", err)
-      setUploadError("Impossible de traiter cette image. Réessayez avec une autre photo.")
+      console.error("upload error:", err)
+      setUploadError(
+        err instanceof UploadError
+          ? err.message
+          : "Impossible d'envoyer cette image. Réessayez avec une autre photo.",
+      )
     } finally {
       setUploadingType(null)
-      // reset input pour permettre de re-uploader le même fichier
       e.target.value = ""
     }
   }
