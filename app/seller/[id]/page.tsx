@@ -156,6 +156,26 @@ export default async function SellerProfilePage({ params }: { params: Promise<{ 
 
                 {seller.description && <p className="text-neutral-500 leading-relaxed text-sm mb-5">{seller.description}</p>}
 
+                {seller.shopPhotos && seller.shopPhotos.length > 0 && (
+                  <div className="mb-6">
+                    <h2 className="text-sm font-semibold text-gray-900 mb-3">La boutique en photos</h2>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+                      {seller.shopPhotos.map((url, idx) => (
+                        <a
+                          key={`${url}-${idx}`}
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="aspect-square rounded-xl overflow-hidden border border-neutral-200 bg-neutral-100 hover:opacity-95 transition-opacity"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={url} alt={`Photo boutique ${idx + 1}`} className="w-full h-full object-cover" />
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div className="flex flex-wrap items-center gap-3">
                   <a
                     href={`https://wa.me/${seller.whatsapp?.replace(/[^0-9+]/g, "")}`}

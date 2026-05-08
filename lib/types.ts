@@ -22,6 +22,8 @@ export interface Seller {
   whatsapp: string
   logo?: string | null
   coverImage?: string | null
+  /** Photos de la boutique (galerie). */
+  shopPhotos?: string[]
   description?: string | null
   verified: boolean
   suspended: boolean

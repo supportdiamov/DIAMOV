@@ -17,6 +17,7 @@ const SELLER_OWN_FIELDS = new Set([
   "description",
   "logo",
   "coverImage",
+  "shopPhotos",
 ])
 const ADMIN_EXTRA = new Set(["suspended", "verified", "rating"])
 
@@ -40,7 +41,19 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
     const data: Record<string, unknown> = {}
     for (const [key, value] of Object.entries(body)) {
-      if (allowed.has(key)) data[key] = value
+      if (!allowed.has(key)) continue
+      if (key === "shopPhotos") {
+        if (!Array.isArray(value)) {
+          return NextResponse.json({ error: "shopPhotos doit être un tableau d'URLs" }, { status: 400 })
+        }
+        const urls = value.filter((u): u is string => typeof u === "string" && u.length > 0 && u.length < 2048)
+        if (urls.length > 24) {
+          return NextResponse.json({ error: "Maximum 24 photos boutique" }, { status: 400 })
+        }
+        data.shopPhotos = urls
+        continue
+      }
+      data[key] = value
     }
 
     const seller = await prisma.seller.update({

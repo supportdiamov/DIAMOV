@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { DashboardLayout, type DashboardNavItem } from "@/components/dashboard-layout"
-import { Package, MessageSquare, Plus, Pencil, Trash2, Zap, Phone, MapPin, Check, Store, AlertTriangle, CheckCircle2 } from "lucide-react"
+import { Package, MessageSquare, Plus, Pencil, Trash2, Zap, Phone, MapPin, Check, Store, AlertTriangle, CheckCircle2, UserCircle } from "lucide-react"
 import Link from "next/link"
 import { boostPacks } from "@/lib/data"
 import { formatPrice, formatDate } from "@/lib/utils"
@@ -130,6 +130,10 @@ export default function SellerDashboardPage() {
     <DashboardLayout
       brand="DIAMOV"
       subtitle="Espace vendeur"
+      accountLinks={[
+        { href: "/profile/edit", label: "Mon compte", icon: UserCircle },
+        { href: "/seller/shop", label: "Ma boutique", icon: Store },
+      ]}
       items={navItems}
       activeId={activeTab}
       onLogout={handleLogout}

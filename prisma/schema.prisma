@@ -79,6 +79,7 @@ model Seller {
   whatsapp    String
   logo        String?
   coverImage  String?  @map("cover_image")
+  shopPhotos  String[] @default([]) @map("shop_photos")
   description String?
   verified    Boolean  @default(false)
   suspended   Boolean  @default(false)

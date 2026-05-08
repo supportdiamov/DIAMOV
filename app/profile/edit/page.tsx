@@ -112,13 +112,30 @@ export default function EditProfilePage() {
       <Header />
 
       <div className="max-w-2xl mx-auto px-4 py-12">
-        <Link
-          href="/profile"
-          className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-6 transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Retour au profil
-        </Link>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-6 text-sm">
+          <Link
+            href="/profile"
+            className="inline-flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Retour au profil
+          </Link>
+          {user.role === "ADMIN" && (
+            <Link href="/admin" className="text-brand-800 font-medium hover:underline">
+              Administration
+            </Link>
+          )}
+          {user.role === "SELLER" && (
+            <>
+              <Link href="/seller/dashboard" className="text-brand-800 font-medium hover:underline">
+                Tableau de bord vendeur
+              </Link>
+              <Link href="/seller/shop" className="text-brand-800 font-medium hover:underline">
+                Ma boutique
+              </Link>
+            </>
+          )}
+        </div>
 
         <h1 className="text-3xl font-bold text-gray-900 mb-8">Modifier mon profil</h1>
 

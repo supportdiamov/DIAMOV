@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { DashboardLayout, type DashboardNavItem } from "@/components/dashboard-layout"
-import { Users, Package, MessageSquare, AlertCircle, Check, X, Eye, Store, MapPin, Phone, ShieldCheck, Ban, RotateCcw, Trash2, Zap, Flag, Image, RefreshCw, Mail, FileText, Plus, Pencil, Upload, Loader2, ShoppingBag, CheckCircle2 } from "lucide-react"
+import { Users, Package, MessageSquare, AlertCircle, Check, X, Eye, Store, MapPin, Phone, ShieldCheck, Ban, RotateCcw, Trash2, Zap, Flag, Image, RefreshCw, Mail, FileText, Plus, Pencil, Upload, Loader2, ShoppingBag, CheckCircle2, UserCircle } from "lucide-react"
 import Link from "next/link"
 import { formatPrice, formatDate } from "@/lib/utils"
 import { logout, getCurrentUser } from "@/lib/auth"
@@ -399,6 +399,7 @@ export default function AdminDashboardPage() {
     <DashboardLayout
       brand="DIAMOV"
       subtitle="Administration"
+      accountLinks={[{ href: "/profile/edit", label: "Mon profil", icon: UserCircle }]}
       items={navItems}
       activeId={activeTab}
       onLogout={handleLogout}

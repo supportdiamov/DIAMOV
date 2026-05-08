@@ -33,6 +33,13 @@ const PUBLIC_LINKS: PublicLink[] = [
   { href: "/a-propos", label: "À propos", icon: Info },
 ]
 
+/** Liens internes (profil, boutique…) sous la nav principale. */
+export interface DashboardAccountLink {
+  href: string
+  label: string
+  icon: LucideIcon
+}
+
 export interface DashboardLayoutProps {
   /** Texte de marque (accessibilité + secours si le logo ne charge pas). */
   brand: string
@@ -62,6 +69,8 @@ export interface DashboardLayoutProps {
    * Reste visible quel que soit l'onglet.
    */
   topBanner?: ReactNode
+  /** Liens compte (ex. profil, page boutique vendeur) — au-dessus de « Site public ». */
+  accountLinks?: DashboardAccountLink[]
 }
 
 /**
@@ -89,6 +98,7 @@ export function DashboardLayout({
   onLogout,
   children,
   topBanner,
+  accountLinks = [],
 }: DashboardLayoutProps) {
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -139,6 +149,28 @@ export function DashboardLayout({
                 </li>
               ))}
             </ul>
+
+            {accountLinks.length > 0 && (
+              <div className="mt-6 pt-4 border-t border-neutral-100">
+                <div className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-wider text-neutral-300">
+                  Mon compte
+                </div>
+                <ul className="space-y-1">
+                  {accountLinks.map((link) => (
+                    <li key={link.href}>
+                      <Link
+                        href={link.href}
+                        prefetch={false}
+                        className="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-neutral-500 hover:bg-neutral-100 hover:text-gray-900 transition-colors"
+                      >
+                        <link.icon className="w-4 h-4 shrink-0 text-neutral-400 group-hover:text-gray-700" />
+                        <span className="flex-1 truncate">{link.label}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             <div className="mt-6 pt-4 border-t border-neutral-100">
               <div className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-wider text-neutral-300">
@@ -200,6 +232,29 @@ export function DashboardLayout({
                   </li>
                 ))}
               </ul>
+
+              {accountLinks.length > 0 && (
+                <div className="mt-6 pt-4 border-t border-neutral-100">
+                  <div className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-wider text-neutral-300">
+                    Mon compte
+                  </div>
+                  <ul className="space-y-1">
+                    {accountLinks.map((link) => (
+                      <li key={link.href}>
+                        <Link
+                          href={link.href}
+                          prefetch={false}
+                          onClick={() => setMobileOpen(false)}
+                          className="group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-neutral-500 hover:bg-neutral-100 hover:text-gray-900 transition-colors"
+                        >
+                          <link.icon className="w-4 h-4 shrink-0 text-neutral-400 group-hover:text-gray-700" />
+                          <span className="flex-1 truncate">{link.label}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               <div className="mt-6 pt-4 border-t border-neutral-100">
                 <div className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-wider text-neutral-300">
