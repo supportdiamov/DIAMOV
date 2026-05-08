@@ -30,20 +30,6 @@ const photoSlots: PhotoSlot[] = [
     icon: "🔄",
     required: true,
   },
-  {
-    id: "no-case",
-    label: "Sans coque",
-    description: "Retirez la coque pour voir l'état réel",
-    icon: "📲",
-    required: true,
-  },
-  {
-    id: "edges",
-    label: "Bordures/Tranches",
-    description: "Montrez les côtés et les coins",
-    icon: "🔲",
-    required: false,
-  },
 ]
 
 interface PhotoUploadStepProps {

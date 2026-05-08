@@ -33,6 +33,7 @@ export const UPLOAD_FOLDERS = [
   "seller-photos",
   "blog",
   "avatars",
+  "exchanges",
 ] as const
 
 export type UploadFolder = (typeof UPLOAD_FOLDERS)[number]

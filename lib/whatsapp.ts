@@ -1,5 +1,31 @@
 import type { Listing, ExchangeDetails } from "./types"
 
+/**
+ * Convertit la valeur numérique de l'état de batterie (qui correspond
+ * à la borne basse d'un palier sélectionné par l'utilisateur dans le
+ * formulaire d'échange) en label affiché dans les messages WhatsApp.
+ */
+function formatBatteryHealth(value: number, lang: "fr" | "en" = "fr"): string {
+  switch (value) {
+    case 100:
+      return lang === "en" ? "100% (perfect)" : "100 % (parfaite)"
+    case 95:
+      return lang === "en" ? "95-99% (very good)" : "95-99 % (très bonne)"
+    case 90:
+      return lang === "en" ? "90-94% (good)" : "90-94 % (bonne)"
+    case 85:
+      return lang === "en" ? "85-89% (fair)" : "85-89 % (correcte)"
+    case 80:
+      return lang === "en" ? "80-84% (acceptable)" : "80-84 % (acceptable)"
+    case 75:
+      return lang === "en" ? "75-79% (watch out)" : "75-79 % (à surveiller)"
+    case 70:
+      return lang === "en" ? "Below 75% (replace soon)" : "Moins de 75 % (à remplacer)"
+    default:
+      return `${value} %`
+  }
+}
+
 // Build WhatsApp link
 export function buildWhatsAppLink(phone: string, message: string): string {
   const cleanPhone = phone.replace(/[^0-9+]/g, "")
@@ -75,7 +101,7 @@ export function formatExchangeMessage(
     msg += `▫️ Screen: ${screenEmoji} ${screenText}\n`
 
     // Battery
-    msg += `▫️ Battery: 🔋 ${conditionDetails.batteryHealth}%`
+    msg += `▫️ Battery: 🔋 ${formatBatteryHealth(conditionDetails.batteryHealth, "en")}`
     msg += ` (${conditionDetails.batteryReplaced ? "Replaced ✅" : "Never replaced"})\n`
 
     // Face ID
@@ -84,7 +110,11 @@ export function formatExchangeMessage(
 
     // Photos
     if (currentPhotos && currentPhotos.length > 0) {
-      msg += `▫️ Photos: 📸 ${currentPhotos.length} photo(s) available\n`
+      msg += `\n📸 *PHOTOS OF MY IPHONE*\n`
+      currentPhotos.forEach((url, idx) => {
+        const label = idx === 0 ? "Front" : idx === 1 ? "Back" : `Photo ${idx + 1}`
+        msg += `▫️ ${label}: ${url}\n`
+      })
     }
 
     msg += `\n━━━━━━━━━━━━━━━━━━━━\n`
@@ -128,7 +158,7 @@ export function formatExchangeMessage(
   msg += `▫️ Écran : ${screenEmoji} ${screenText}\n`
 
   // Battery
-  msg += `▫️ Batterie : 🔋 ${conditionDetails.batteryHealth}%`
+  msg += `▫️ Batterie : 🔋 ${formatBatteryHealth(conditionDetails.batteryHealth)}`
   msg += ` (${conditionDetails.batteryReplaced ? "Changée ✅" : "Jamais changée"})\n`
 
   // Face ID
@@ -137,7 +167,11 @@ export function formatExchangeMessage(
 
   // Photos
   if (currentPhotos && currentPhotos.length > 0) {
-    msg += `▫️ Photos : 📸 ${currentPhotos.length} photo(s) disponible(s)\n`
+    msg += `\n📸 *PHOTOS DE MON IPHONE*\n`
+    currentPhotos.forEach((url, idx) => {
+      const label = idx === 0 ? "Face" : idx === 1 ? "Dos" : `Photo ${idx + 1}`
+      msg += `▫️ ${label} : ${url}\n`
+    })
   }
 
   msg += `\n━━━━━━━━━━━━━━━━━━━━\n`

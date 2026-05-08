@@ -23,6 +23,7 @@ export type UploadFolder =
   | "seller-photos"
   | "blog"
   | "avatars"
+  | "exchanges"
 
 export interface UploadOptions extends CompressOptions {
   folder: UploadFolder

@@ -11,8 +11,31 @@ import type { Listing } from "@/lib/types"
 import type { iPhoneModel, Capacity, Condition, ExchangeDetails, PhoneConditionDetails } from "@/lib/types"
 import { buildWhatsAppLink, formatExchangeMessage } from "@/lib/whatsapp"
 import { PhotoUploadStep } from "@/components/photo-upload-step"
+import { uploadDataUriToCloudinary, UploadError } from "@/lib/upload-client"
 
 type Step = 1 | 2 | 3 | 4 | 5
+
+/** Mapping de l'option batterie → label affiché (récap, WhatsApp). */
+function batteryLabel(value: string): string {
+  switch (value) {
+    case "100":
+      return "100 % (parfaite)"
+    case "95":
+      return "95 - 99 % (très bonne)"
+    case "90":
+      return "90 - 94 % (bonne)"
+    case "85":
+      return "85 - 89 % (correcte)"
+    case "80":
+      return "80 - 84 % (acceptable)"
+    case "75":
+      return "75 - 79 % (à surveiller)"
+    case "70":
+      return "Moins de 75 % (à remplacer)"
+    default:
+      return value ? `${value} %` : ""
+  }
+}
 
 export default function ExchangePage() {
   const searchParams = useSearchParams()
@@ -116,7 +139,7 @@ export default function ExchangePage() {
     batteryReplaced !== null &&
     faceIdWorking !== null
 
-  const requiredPhotoSlots = ["front", "back", "no-case"]
+  const requiredPhotoSlots = ["front", "back"]
   const canProceedStep2 = requiredPhotoSlots.every((slot) => currentPhotos[slot])
 
   const canProceedStep3 = desiredModel && desiredCapacity && minCondition
@@ -145,6 +168,35 @@ export default function ExchangePage() {
     setSubmitting(true)
     setSubmitError(null)
 
+    // 1. Uploader les photos sur Cloudinary pour qu'elles soient cliquables
+    //    dans le message WhatsApp et consultables côté admin.
+    //    L'ordre des slots ("front" puis "back") est conservé pour que le
+    //    premier lien dans WhatsApp soit la Face et le second le Dos.
+    const photoEntries: Array<{ slot: string; dataUri: string }> = []
+    for (const slot of ["front", "back"]) {
+      const v = currentPhotos[slot]
+      if (v) photoEntries.push({ slot, dataUri: v })
+    }
+
+    let uploadedPhotoUrls: string[] = []
+    if (photoEntries.length > 0) {
+      try {
+        const results = await Promise.all(
+          photoEntries.map((p) => uploadDataUriToCloudinary(p.dataUri, "exchanges")),
+        )
+        uploadedPhotoUrls = results.map((r) => r.url)
+      } catch (err) {
+        console.error("Photo upload error:", err)
+        setSubmitError(
+          err instanceof UploadError
+            ? `Échec de l'envoi des photos : ${err.message}`
+            : "Impossible d'envoyer vos photos. Vérifiez votre connexion et réessayez.",
+        )
+        setSubmitting(false)
+        return
+      }
+    }
+
     const conditionDetails: PhoneConditionDetails = {
       screenStatus: screenStatus as "never_changed" | "changed" | "cracked",
       batteryHealth: Number.parseInt(batteryHealth),
@@ -156,7 +208,7 @@ export default function ExchangePage() {
       currentModel: currentModel as iPhoneModel,
       currentCapacity: currentCapacity as Capacity,
       currentCondition: currentCondition as Condition,
-      currentPhotos: Object.values(currentPhotos),
+      currentPhotos: uploadedPhotoUrls,
       conditionDetails,
       desiredModel: desiredModel as iPhoneModel,
       desiredCapacity: desiredCapacity as Capacity,
@@ -164,7 +216,8 @@ export default function ExchangePage() {
       maxBudgetCFA: maxBudget ? Number.parseInt(maxBudget) : undefined,
     }
 
-    // Create lead in database
+    // Create lead in database — on stocke aussi les URLs Cloudinary
+    // (légères) pour la traçabilité côté admin.
     try {
       const res = await fetch("/api/leads", {
         method: "POST",
@@ -178,14 +231,13 @@ export default function ExchangePage() {
           clientPhone,
           clientCity,
           message: `Échange: ${currentModel} ${currentCapacity} ${currentCondition}`,
-          // Photos lourdes : on les transmet via WhatsApp si possible, pas en DB
-          exchangeDetails: { ...exchangeDetails, currentPhotos: undefined },
+          exchangeDetails,
         }),
       })
 
       if (!res.ok) {
         let errMsg = "Erreur lors de l'envoi de la demande. Réessayez ou contactez-nous."
-        if (res.status === 413) errMsg = "La demande est trop volumineuse. Réduisez le nombre de photos et réessayez."
+        if (res.status === 413) errMsg = "La demande est trop volumineuse. Réessayez."
         try {
           const data = await res.json()
           if (data?.error) errMsg = data.error
@@ -411,17 +463,22 @@ export default function ExchangePage() {
 
                 <div>
                   <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
-                    État de la batterie (%) <span className="text-red-500">*</span>
+                    État de la batterie <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="number"
-                    min="0"
-                    max="100"
+                  <select
                     value={batteryHealth}
                     onChange={(e) => setBatteryHealth(e.target.value)}
-                    placeholder="Ex: 85"
                     className="w-full px-4 py-3 bg-neutral-100 border-0 rounded-xl focus:ring-2 focus:ring-brand-500 text-sm"
-                  />
+                  >
+                    <option value="">Sélectionnez un état</option>
+                    <option value="100">100 % (parfaite)</option>
+                    <option value="95">95 - 99 % (très bonne)</option>
+                    <option value="90">90 - 94 % (bonne)</option>
+                    <option value="85">85 - 89 % (correcte)</option>
+                    <option value="80">80 - 84 % (acceptable)</option>
+                    <option value="75">75 - 79 % (à surveiller)</option>
+                    <option value="70">Moins de 75 % (à remplacer)</option>
+                  </select>
                   <p className="text-xs text-neutral-400 mt-1">Vérifiez dans Réglages → Batterie → État de la batterie</p>
                 </div>
 
@@ -663,7 +720,7 @@ export default function ExchangePage() {
                             : "Fissuré"}
                       </p>
                       <p>
-                        <span className="font-medium">Batterie:</span> {batteryHealth}%
+                        <span className="font-medium">Batterie:</span> {batteryLabel(batteryHealth)}
                         {batteryReplaced ? " (Changée)" : " (Jamais changée)"}
                       </p>
                       <p>
