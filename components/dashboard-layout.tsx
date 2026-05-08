@@ -34,8 +34,10 @@ const PUBLIC_LINKS: PublicLink[] = [
 ]
 
 export interface DashboardLayoutProps {
-  /** Titre principal affiché en haut de la zone contenu (mobile) et de la sidebar (desktop). */
+  /** Texte de marque (accessibilité + secours si le logo ne charge pas). */
   brand: string
+  /** Logo affiché à la place du nom (fichier dans `/public`, ex. `/logo-diamov.png`). */
+  logoSrc?: string
   /** Sous-titre optionnel sous le brand (ex: "Administration"). */
   subtitle?: string
   /** Items de navigation. */
@@ -79,6 +81,7 @@ export interface DashboardLayoutProps {
  */
 export function DashboardLayout({
   brand,
+  logoSrc = "/logo-diamov.png",
   subtitle,
   items,
   activeId,
@@ -114,8 +117,13 @@ export function DashboardLayout({
         <aside className="hidden lg:flex flex-col w-64 shrink-0 h-screen border-r border-neutral-200 bg-white sticky top-0">
           <div className="px-6 py-6 border-b border-neutral-100">
             <Link href="/" className="block">
-              <div className="text-lg font-bold text-gray-900">{brand}</div>
-              {subtitle && <div className="text-xs text-neutral-400 mt-0.5">{subtitle}</div>}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={logoSrc}
+                alt={brand}
+                className="h-9 w-auto max-w-[160px] object-contain object-left"
+              />
+              {subtitle && <div className="text-xs text-neutral-400 mt-2">{subtitle}</div>}
             </Link>
           </div>
 
@@ -163,9 +171,17 @@ export function DashboardLayout({
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
           <SheetContent side="left" className="w-72 p-0 gap-0">
             <SheetHeader className="px-6 py-5 border-b border-neutral-100 text-left shrink-0">
-              <SheetTitle className="text-lg font-bold text-gray-900">{brand}</SheetTitle>
+              <SheetTitle className="sr-only">{brand}</SheetTitle>
+              <Link href="/" className="inline-block" onClick={() => setMobileOpen(false)}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={logoSrc}
+                  alt={brand}
+                  className="h-9 w-auto max-w-[200px] object-contain object-left"
+                />
+              </Link>
               {subtitle && (
-                <span className="text-xs text-neutral-400 mt-0.5">{subtitle}</span>
+                <span className="text-xs text-neutral-400 mt-2 block">{subtitle}</span>
               )}
             </SheetHeader>
             <nav className="flex-1 overflow-y-auto p-3">
@@ -237,6 +253,13 @@ export function DashboardLayout({
               >
                 <Menu className="w-5 h-5 text-gray-900" />
               </button>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={logoSrc}
+                alt=""
+                aria-hidden
+                className="h-7 w-auto shrink-0 object-contain"
+              />
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-semibold text-gray-900 truncate">
                   {activeItem?.label ?? brand}

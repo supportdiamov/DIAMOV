@@ -110,6 +110,94 @@ export async function sendPasswordResetEmail({
   return sendEmail({ to, subject, html, text })
 }
 
+// ----------------------------------------------------------------------------
+// Lead → vendeur
+// ----------------------------------------------------------------------------
+
+export interface SellerNewLeadEmailParams {
+  to: string
+  sellerShopName: string
+  sellerUserName: string
+  leadType: "BUY" | "EXCHANGE"
+  clientName: string
+  clientPhone: string
+  clientCity: string
+  clientEmail: string | null
+  message: string
+  listingTitle: string | null
+  dashboardUrl: string
+}
+
+/**
+ * Notifie le vendeur qu'un nouveau lead lui est adressé (achat ou échange).
+ */
+export async function sendSellerNewLeadEmail(params: SellerNewLeadEmailParams): Promise<SendEmailResult> {
+  const typeLabel = params.leadType === "EXCHANGE" ? "Échange" : "Achat"
+  const subject = `DIAMOV — Nouvelle demande (${typeLabel}) · ${params.clientName}`
+
+  const safeShop = escapeHtml(params.sellerShopName)
+  const safeName = escapeHtml(params.clientName)
+  const safePhone = escapeHtml(params.clientPhone)
+  const safeCity = escapeHtml(params.clientCity)
+  const safeMsg = escapeHtml(params.message || "(aucun message)")
+  const safeListing = params.listingTitle ? escapeHtml(params.listingTitle) : null
+  const safeEmail = params.clientEmail ? escapeHtml(params.clientEmail) : null
+
+  const html = `<!DOCTYPE html>
+<html lang="fr">
+  <head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /></head>
+  <body style="margin:0;padding:0;background-color:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f5f5f5;padding:32px 16px;">
+      <tr><td align="center">
+        <table role="presentation" width="100%" style="max-width:560px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.06);">
+          <tr><td style="padding:28px 28px 16px;border-bottom:1px solid #f0f0f0;">
+            <div style="font-size:18px;font-weight:700;color:#1B3A57;">DIAMOV</div>
+            <div style="font-size:12px;color:#9ca3af;">Nouvelle demande pour <strong>${safeShop}</strong></div>
+          </td></tr>
+          <tr><td style="padding:28px;">
+            <h1 style="margin:0 0 12px;font-size:20px;color:#111827;">${typeLabel} — ${safeName}</h1>
+            <p style="margin:0 0 16px;font-size:14px;line-height:1.5;color:#374151;">Bonjour ${escapeHtml(params.sellerUserName || "")},</p>
+            <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#374151;">
+              Un client vient de vous envoyer une demande depuis la marketplace.
+            </p>
+            <table role="presentation" width="100%" style="font-size:14px;color:#374151;margin-bottom:20px;">
+              <tr><td style="padding:6px 0;"><strong>Téléphone</strong></td><td><a href="tel:${safePhone}" style="color:#1B3A57;">${safePhone}</a></td></tr>
+              <tr><td style="padding:6px 0;"><strong>Ville</strong></td><td>${safeCity}</td></tr>
+              ${safeEmail ? `<tr><td style="padding:6px 0;"><strong>E-mail</strong></td><td><a href="mailto:${safeEmail}" style="color:#1B3A57;">${safeEmail}</a></td></tr>` : ""}
+              ${safeListing ? `<tr><td style="padding:6px 0;vertical-align:top;"><strong>Annonce</strong></td><td>${safeListing}</td></tr>` : ""}
+            </table>
+            <div style="background:#f9fafb;border-radius:12px;padding:14px 16px;margin-bottom:24px;">
+              <div style="font-size:11px;font-weight:600;color:#6b7280;text-transform:uppercase;margin-bottom:6px;">Message</div>
+              <div style="font-size:14px;line-height:1.5;color:#111827;white-space:pre-wrap;">${safeMsg}</div>
+            </div>
+            <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 auto;">
+              <tr><td style="border-radius:12px;background-color:#1B3A57;">
+                <a href="${params.dashboardUrl}" target="_blank" style="display:inline-block;padding:14px 28px;font-size:15px;font-weight:600;color:#fff;text-decoration:none;">Voir mes leads</a>
+              </td></tr>
+            </table>
+            <p style="margin:20px 0 0;font-size:12px;color:#9ca3af;">Répondez vite au client (WhatsApp ou appel) pour maximiser vos chances de conclure.</p>
+          </td></tr>
+        </table>
+      </td></tr>
+    </table>
+  </body>
+</html>`
+
+  const text = `DIAMOV — Nouvelle demande (${typeLabel}) pour ${params.sellerShopName}
+
+Client : ${params.clientName}
+Téléphone : ${params.clientPhone}
+Ville : ${params.clientCity}
+${params.clientEmail ? `E-mail : ${params.clientEmail}\n` : ""}${params.listingTitle ? `Annonce : ${params.listingTitle}\n` : ""}
+Message :
+${params.message || "(aucun)"}
+
+Voir vos leads : ${params.dashboardUrl}
+`
+
+  return sendEmail({ to: params.to, subject, html, text })
+}
+
 /**
  * Template HTML. Style inline (les clients mail ignorent les <style> externes
  * et beaucoup même les <style> dans <head>). Couleurs DIAMOV : brand-800

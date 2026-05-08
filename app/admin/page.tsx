@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { DashboardLayout, type DashboardNavItem } from "@/components/dashboard-layout"
-import { Users, Package, MessageSquare, AlertCircle, Check, X, Eye, Store, MapPin, Phone, ShieldCheck, Ban, RotateCcw, Trash2, Zap, Flag, Image, RefreshCw, Mail, FileText, Plus, Pencil, Upload, Loader2 } from "lucide-react"
+import { Users, Package, MessageSquare, AlertCircle, Check, X, Eye, Store, MapPin, Phone, ShieldCheck, Ban, RotateCcw, Trash2, Zap, Flag, Image, RefreshCw, Mail, FileText, Plus, Pencil, Upload, Loader2, ShoppingBag, CheckCircle2 } from "lucide-react"
 import Link from "next/link"
 import { formatPrice, formatDate } from "@/lib/utils"
 import { logout, getCurrentUser } from "@/lib/auth"
@@ -388,6 +388,12 @@ export default function AdminDashboardPage() {
 
   const publishedCount = allListings.filter((l) => l.status === "PUBLISHED").length
   const suspendedCount = allListings.filter((l) => l.status === "SUSPENDED").length
+  const draftListingsCount = allListings.filter((l) => l.status === "DRAFT").length
+  const soldListingsCount = allListings.filter((l) => l.status === "SOLD").length
+  const leadBuyCount = allLeads.filter((l) => l.type === "BUY").length
+  const leadExchangeCount = allLeads.filter((l) => l.type === "EXCHANGE").length
+  const newLeadsCount = allLeads.filter((l) => l.status === "NEW").length
+  const blogPublishedCount = blogPosts.filter((p) => p.published).length
 
   return (
     <DashboardLayout
@@ -397,48 +403,150 @@ export default function AdminDashboardPage() {
       activeId={activeTab}
       onLogout={handleLogout}
       topBanner={
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 lg:gap-4">
-          <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-brand-50 rounded-xl flex items-center justify-center shrink-0">
-                <Store className="w-5 h-5 text-brand-800" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-xl font-bold text-gray-900">{sellers.length}</div>
-                <div className="text-[11px] text-neutral-400">Vendeurs</div>
+        <div className="space-y-4">
+          <div>
+            <h2 className="text-lg font-bold text-gray-900">Tableau de bord</h2>
+            <p className="text-xs text-neutral-400 mt-0.5">Chiffres clés de la plateforme</p>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 lg:gap-4">
+            <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-brand-50 rounded-xl flex items-center justify-center shrink-0">
+                  <Store className="w-5 h-5 text-brand-800" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xl font-bold text-gray-900">{sellers.length}</div>
+                  <div className="text-[11px] text-neutral-400">Vendeurs</div>
+                </div>
               </div>
             </div>
-          </div>
-          <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-green-50 rounded-xl flex items-center justify-center shrink-0">
-                <Package className="w-5 h-5 text-green-600" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-xl font-bold text-gray-900">{publishedCount}<span className="text-xs text-neutral-300 ml-1">/{allListings.length}</span></div>
-                <div className="text-[11px] text-neutral-400">Annonces actives</div>
-              </div>
-            </div>
-          </div>
-          <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-orange-50 rounded-xl flex items-center justify-center shrink-0">
-                <MessageSquare className="w-5 h-5 text-orange-500" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-xl font-bold text-gray-900">{allLeads.length}</div>
-                <div className="text-[11px] text-neutral-400">Leads</div>
+            <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-neutral-100 rounded-xl flex items-center justify-center shrink-0">
+                  <Users className="w-5 h-5 text-neutral-600" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xl font-bold text-gray-900">{allUsers.length}</div>
+                  <div className="text-[11px] text-neutral-400">Utilisateurs</div>
+                </div>
               </div>
             </div>
-          </div>
-          <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gold-50 rounded-xl flex items-center justify-center shrink-0">
-                <AlertCircle className="w-5 h-5 text-gold-600" />
+            <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-green-50 rounded-xl flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="w-5 h-5 text-green-600" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xl font-bold text-gray-900">
+                    {publishedCount}
+                    <span className="text-xs text-neutral-300 ml-1">/{allListings.length}</span>
+                  </div>
+                  <div className="text-[11px] text-neutral-400">Annonces publiées</div>
+                </div>
               </div>
-              <div className="min-w-0">
-                <div className="text-xl font-bold text-gray-900">{applications.length}</div>
-                <div className="text-[11px] text-neutral-400">En attente</div>
+            </div>
+            <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-neutral-100 rounded-xl flex items-center justify-center shrink-0">
+                  <Package className="w-5 h-5 text-neutral-500" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xl font-bold text-gray-900">{draftListingsCount}</div>
+                  <div className="text-[11px] text-neutral-400">Brouillons</div>
+                </div>
+              </div>
+            </div>
+            <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center shrink-0">
+                  <Package className="w-5 h-5 text-emerald-700" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xl font-bold text-gray-900">{soldListingsCount}</div>
+                  <div className="text-[11px] text-neutral-400">Vendues</div>
+                </div>
+              </div>
+            </div>
+            <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-orange-50 rounded-xl flex items-center justify-center shrink-0">
+                  <MessageSquare className="w-5 h-5 text-orange-500" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xl font-bold text-gray-900">{allLeads.length}</div>
+                  <div className="text-[11px] text-neutral-400">
+                    Leads · <span className="text-orange-600 font-semibold">{newLeadsCount} nouveaux</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-sky-50 rounded-xl flex items-center justify-center shrink-0">
+                  <RefreshCw className="w-5 h-5 text-sky-600" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xl font-bold text-gray-900">{leadExchangeCount}</div>
+                  <div className="text-[11px] text-neutral-400">Demandes échange</div>
+                </div>
+              </div>
+            </div>
+            <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-violet-50 rounded-xl flex items-center justify-center shrink-0">
+                  <ShoppingBag className="w-5 h-5 text-violet-600" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xl font-bold text-gray-900">{leadBuyCount}</div>
+                  <div className="text-[11px] text-neutral-400">Demandes achat</div>
+                </div>
+              </div>
+            </div>
+            <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-gold-50 rounded-xl flex items-center justify-center shrink-0">
+                  <AlertCircle className="w-5 h-5 text-gold-600" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xl font-bold text-gray-900">{applications.length}</div>
+                  <div className="text-[11px] text-neutral-400">Candidatures</div>
+                </div>
+              </div>
+            </div>
+            <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center shrink-0">
+                  <Flag className="w-5 h-5 text-red-500" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xl font-bold text-gray-900">{pendingReportsCount}</div>
+                  <div className="text-[11px] text-neutral-400">Signalements</div>
+                </div>
+              </div>
+            </div>
+            <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-neutral-100 rounded-xl flex items-center justify-center shrink-0">
+                  <FileText className="w-5 h-5 text-neutral-600" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xl font-bold text-gray-900">
+                    {blogPublishedCount}
+                    <span className="text-xs text-neutral-300 ml-1">/{blogPosts.length}</span>
+                  </div>
+                  <div className="text-[11px] text-neutral-400">Articles blog</div>
+                </div>
+              </div>
+            </div>
+            <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5 lg:col-span-1">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-amber-50 rounded-xl flex items-center justify-center shrink-0">
+                  <Ban className="w-5 h-5 text-amber-700" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xl font-bold text-gray-900">{suspendedCount}</div>
+                  <div className="text-[11px] text-neutral-400">Annonces suspendues</div>
+                </div>
               </div>
             </div>
           </div>

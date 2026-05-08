@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { DashboardLayout, type DashboardNavItem } from "@/components/dashboard-layout"
-import { Package, MessageSquare, Plus, Pencil, Trash2, Zap, Phone, Star, MapPin, Check, Store, AlertTriangle, CheckCircle2 } from "lucide-react"
+import { Package, MessageSquare, Plus, Pencil, Trash2, Zap, Phone, MapPin, Check, Store, AlertTriangle, CheckCircle2 } from "lucide-react"
 import Link from "next/link"
 import { boostPacks } from "@/lib/data"
 import { formatPrice, formatDate } from "@/lib/utils"
@@ -112,6 +112,9 @@ export default function SellerDashboardPage() {
   }
 
   const newLeadsCount = leads.filter((l) => l.status === "NEW").length
+  const publishedSeller = sellerListings.filter((l) => l.status === "PUBLISHED").length
+  const draftSeller = sellerListings.filter((l) => l.status === "DRAFT").length
+  const soldSeller = sellerListings.filter((l) => l.status === "SOLD").length
 
   const navItems: DashboardNavItem[] = [
     { id: "listings", label: "Mes annonces", icon: Package, badge: sellerListings.length },
@@ -176,37 +179,64 @@ export default function SellerDashboardPage() {
           )}
 
           {/* Stats */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 lg:gap-4">
-            <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 bg-brand-50 rounded-xl flex items-center justify-center shrink-0">
-                  <Package className="w-5 h-5 text-brand-800" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-2xl font-bold text-gray-900">{sellerListings.length}</div>
-                  <div className="text-xs text-neutral-400">Annonces actives</div>
-                </div>
-              </div>
-            </div>
-            <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 bg-orange-50 rounded-xl flex items-center justify-center shrink-0">
-                  <MessageSquare className="w-5 h-5 text-orange-500" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-2xl font-bold text-gray-900">{leads.length}</div>
-                  <div className="text-xs text-neutral-400">Leads reçus</div>
+          <div>
+            <h2 className="text-base font-bold text-gray-900 mb-3">Vue d&apos;ensemble</h2>
+            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 lg:gap-4">
+              <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 bg-brand-50 rounded-xl flex items-center justify-center shrink-0">
+                    <Package className="w-5 h-5 text-brand-800" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-2xl font-bold text-gray-900">{sellerListings.length}</div>
+                    <div className="text-xs text-neutral-400">Annonces</div>
+                  </div>
                 </div>
               </div>
-            </div>
-            <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 bg-gold-50 rounded-xl flex items-center justify-center shrink-0">
-                  <Star className="w-5 h-5 text-gold-600" />
+              <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 bg-green-50 rounded-xl flex items-center justify-center shrink-0">
+                    <CheckCircle2 className="w-5 h-5 text-green-600" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-2xl font-bold text-gray-900">{publishedSeller}</div>
+                    <div className="text-xs text-neutral-400">Publiées</div>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <div className="text-2xl font-bold text-gray-900">4.8</div>
-                  <div className="text-xs text-neutral-400">Note moyenne</div>
+              </div>
+              <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 bg-neutral-100 rounded-xl flex items-center justify-center shrink-0">
+                    <Pencil className="w-5 h-5 text-neutral-500" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-2xl font-bold text-gray-900">{draftSeller}</div>
+                    <div className="text-xs text-neutral-400">Brouillons</div>
+                  </div>
+                </div>
+              </div>
+              <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5">
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 bg-emerald-50 rounded-xl flex items-center justify-center shrink-0">
+                    <Check className="w-5 h-5 text-emerald-700" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-2xl font-bold text-gray-900">{soldSeller}</div>
+                    <div className="text-xs text-neutral-400">Vendues</div>
+                  </div>
+                </div>
+              </div>
+              <div className="bg-white rounded-2xl border border-neutral-200 p-4 lg:p-5 col-span-2 lg:col-span-1">
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 bg-orange-50 rounded-xl flex items-center justify-center shrink-0">
+                    <MessageSquare className="w-5 h-5 text-orange-500" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-2xl font-bold text-gray-900">{leads.length}</div>
+                    <div className="text-xs text-neutral-400">
+                      Leads · <span className="text-orange-600 font-semibold">{newLeadsCount} nouveaux</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

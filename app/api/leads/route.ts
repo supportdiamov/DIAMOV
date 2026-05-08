@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { requireAuth } from "@/lib/auth-server"
+import { sendSellerNewLeadEmail } from "@/lib/email"
 import type { Prisma } from "@prisma/client"
 
 export const runtime = "nodejs"
@@ -32,8 +33,38 @@ export async function POST(request: Request) {
         exchangeDetails: exchangeDetails ? (exchangeDetails as Prisma.JsonObject) : undefined,
         status: "NEW",
       },
-      include: { listing: true, seller: true },
+      include: {
+        listing: true,
+        seller: {
+          include: {
+            user: { select: { email: true, name: true } },
+          },
+        },
+      },
     })
+
+    if (lead.sellerId && lead.seller?.user?.email) {
+      const base =
+        process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://diamov.com"
+      const notify = await sendSellerNewLeadEmail({
+        to: lead.seller.user.email,
+        sellerShopName: lead.seller.shopName,
+        sellerUserName: lead.seller.user.name,
+        leadType: lead.type,
+        clientName: lead.clientName,
+        clientPhone: lead.clientPhone,
+        clientCity: lead.clientCity,
+        clientEmail: lead.clientEmail,
+        message: lead.message,
+        listingTitle: lead.listing?.title ?? null,
+        dashboardUrl: `${base}/seller/dashboard?tab=leads`,
+      })
+      if (!notify.ok) {
+        console.warn("[leads] e-mail vendeur non envoyé:", notify.error)
+      } else {
+        console.info(`[leads] e-mail vendeur envoyé à ${lead.seller.user.email} (resend: ${notify.id ?? "?"})`)
+      }
+    }
 
     return NextResponse.json({ success: true, lead }, { status: 201 })
   } catch (error) {
