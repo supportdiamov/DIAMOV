@@ -71,7 +71,15 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
     return NextResponse.json({ success: true, seller })
   } catch (error) {
-    console.error("Error updating seller:", error)
+    const meta = error && typeof error === "object" && "meta" in error ? (error as { meta?: unknown }).meta : undefined
+    const code = error && typeof error === "object" && "code" in error ? (error as { code?: unknown }).code : undefined
+    console.error("[/api/sellers/[id] PATCH] FAILED", {
+      message: error instanceof Error ? error.message : String(error),
+      name: error instanceof Error ? error.name : undefined,
+      code,
+      meta,
+      stack: error instanceof Error ? error.stack : undefined,
+    })
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
 }
@@ -85,7 +93,10 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     await prisma.seller.delete({ where: { id } })
     return NextResponse.json({ success: true, id })
   } catch (error) {
-    console.error("Error deleting seller:", error)
+    console.error("[/api/sellers/[id] DELETE] FAILED", {
+      message: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    })
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
 }
