@@ -3,10 +3,11 @@
 import { useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { DashboardLayout, type DashboardNavItem } from "@/components/dashboard-layout"
-import { Users, Package, MessageSquare, AlertCircle, Check, X, Eye, Store, MapPin, Phone, ShieldCheck, Ban, RotateCcw, Trash2, Zap, Flag, Image, RefreshCw, Mail, FileText, Plus, Pencil } from "lucide-react"
+import { Users, Package, MessageSquare, AlertCircle, Check, X, Eye, Store, MapPin, Phone, ShieldCheck, Ban, RotateCcw, Trash2, Zap, Flag, Image, RefreshCw, Mail, FileText, Plus, Pencil, Upload, Loader2 } from "lucide-react"
 import Link from "next/link"
 import { formatPrice, formatDate } from "@/lib/utils"
 import { logout, getCurrentUser } from "@/lib/auth"
+import { uploadFileToCloudinary, UploadError } from "@/lib/upload-client"
 import type { Listing, Lead, SellerApplication } from "@/lib/types"
 
 interface Seller {
@@ -89,6 +90,8 @@ export default function AdminDashboardPage() {
   const [blogCoverImage, setBlogCoverImage] = useState("")
   const [blogPublished, setBlogPublished] = useState(false)
   const [savingBlog, setSavingBlog] = useState(false)
+  const [uploadingCover, setUploadingCover] = useState(false)
+  const [coverError, setCoverError] = useState<string | null>(null)
 
   const fetchData = () => {
     fetch("/api/listings?allStatuses=true").then(r => r.json()).then(d => setAllListings(d.listings || [])).catch(console.error)
@@ -295,6 +298,8 @@ export default function AdminDashboardPage() {
     setBlogCoverImage("")
     setBlogPublished(false)
     setShowBlogForm(false)
+    setCoverError(null)
+    setUploadingCover(false)
   }
 
   const handleEditBlogPost = (post: BlogPost) => {
@@ -948,15 +953,77 @@ export default function AdminDashboardPage() {
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
-                          Image de couverture (URL)
+                          Image de couverture
                         </label>
-                        <input
-                          type="text"
-                          value={blogCoverImage}
-                          onChange={(e) => setBlogCoverImage(e.target.value)}
-                          placeholder="https://..."
-                          className="w-full px-4 py-3 bg-neutral-100 border-0 rounded-xl focus:ring-2 focus:ring-brand-500 text-sm"
-                        />
+                        {blogCoverImage ? (
+                          <div className="relative inline-block">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={blogCoverImage}
+                              alt="Couverture"
+                              className="h-32 w-auto rounded-xl border border-neutral-200 object-cover"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setBlogCoverImage("")
+                                setCoverError(null)
+                              }}
+                              className="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-white border border-neutral-200 shadow-sm flex items-center justify-center hover:bg-red-50"
+                              aria-label="Retirer la couverture"
+                            >
+                              <X className="w-4 h-4 text-red-500" />
+                            </button>
+                          </div>
+                        ) : (
+                          <label
+                            className={`flex items-center justify-center gap-2 w-full px-4 py-6 bg-neutral-100 border-2 border-dashed border-neutral-200 rounded-xl text-sm cursor-pointer hover:bg-neutral-200/60 transition-colors ${uploadingCover ? "opacity-60 cursor-wait" : ""}`}
+                          >
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              disabled={uploadingCover}
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0]
+                                e.target.value = ""
+                                if (!file) return
+                                setUploadingCover(true)
+                                setCoverError(null)
+                                try {
+                                  const res = await uploadFileToCloudinary(file, { folder: "blog" })
+                                  setBlogCoverImage(res.url)
+                                } catch (err) {
+                                  console.error("blog cover upload:", err)
+                                  setCoverError(
+                                    err instanceof UploadError
+                                      ? err.message
+                                      : "Échec de l'upload. Réessayez.",
+                                  )
+                                } finally {
+                                  setUploadingCover(false)
+                                }
+                              }}
+                            />
+                            {uploadingCover ? (
+                              <>
+                                <Loader2 className="w-4 h-4 animate-spin text-neutral-500" />
+                                <span className="text-neutral-500">Envoi en cours...</span>
+                              </>
+                            ) : (
+                              <>
+                                <Upload className="w-4 h-4 text-neutral-500" />
+                                <span className="text-neutral-500">Cliquez pour choisir une image</span>
+                              </>
+                            )}
+                          </label>
+                        )}
+                        {coverError && (
+                          <p className="text-xs text-red-600 mt-2">{coverError}</p>
+                        )}
+                        <p className="text-xs text-neutral-400 mt-2">
+                          L'image sera optimisée et stockée sur Cloudinary.
+                        </p>
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">
