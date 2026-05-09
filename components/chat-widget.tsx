@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { ChatbotService } from "@/lib/chatbot/service"
 import { quickActions } from "@/lib/chatbot/faq-data"
 import { createExchangeLead, createBuyLead, createSellerApplication } from "@/lib/chatbot/api"
+import { DIAMOV_SUPPORT_WHATSAPP } from "@/lib/whatsapp"
 import { getChatbotAnalytics } from "@/lib/chatbot/analytics"
 import { rateLimiter } from "@/lib/chatbot/rate-limit"
 import type { ChatSession, ChatMessage } from "@/lib/chatbot/intents"
@@ -169,7 +170,7 @@ export function ChatWidget({
             },
           })
 
-          window.open(result.whatsappUrl, "_blank")
+          window.location.assign(result.whatsappUrl)
 
           analytics.trackEvent({
             type: "bot_wa_clicked",
@@ -191,7 +192,7 @@ export function ChatWidget({
         const result = await createBuyLead(
           session.buySlots!,
           contextSellerId || "general",
-          contextSellerPhone || "+221778515563",
+          contextSellerPhone || DIAMOV_SUPPORT_WHATSAPP,
           contextListingTitle,
           contextPrice,
         )
@@ -210,7 +211,7 @@ export function ChatWidget({
             },
           })
 
-          window.open(result.whatsappUrl, "_blank")
+          window.location.assign(result.whatsappUrl)
 
           analytics.trackEvent({
             type: "bot_wa_clicked",
@@ -245,7 +246,7 @@ export function ChatWidget({
             },
           })
 
-          window.open(result.whatsappUrl, "_blank")
+          window.location.assign(result.whatsappUrl)
 
           analytics.trackEvent({
             type: "bot_wa_clicked",

@@ -9,7 +9,7 @@ import { getSession } from "@/lib/auth"
 import { iPhoneModels, getValidCapacities, conditions, cities } from "@/lib/data"
 import type { Listing } from "@/lib/types"
 import type { iPhoneModel, Capacity, Condition, ExchangeDetails, PhoneConditionDetails } from "@/lib/types"
-import { buildWhatsAppLink, formatExchangeMessage } from "@/lib/whatsapp"
+import { buildWhatsAppLink, formatExchangeMessage, formatExchangeMessageWithoutListing, DIAMOV_SUPPORT_WHATSAPP } from "@/lib/whatsapp"
 import { PhotoUploadStep } from "@/components/photo-upload-step"
 import { uploadDataUriToCloudinary, UploadError } from "@/lib/upload-client"
 
@@ -43,7 +43,6 @@ export default function ExchangePage() {
   const listingId = searchParams.get("listing")
 
   const [currentStep, setCurrentStep] = useState<Step>(1)
-  const [submitted, setSubmitted] = useState(false)
 
   // Step 1: Mon iPhone actuel
   const [currentModel, setCurrentModel] = useState<iPhoneModel | "">("")
@@ -264,63 +263,32 @@ export default function ExchangePage() {
       return
     }
 
-    // Si on a une annonce spécifique, ouvrir WhatsApp du vendeur
-    if (targetListing?.seller?.whatsapp) {
-      const message = formatExchangeMessage(targetListing, exchangeDetails, clientName, clientPhone, clientCity)
-      const whatsappUrl = buildWhatsAppLink(targetListing.seller.whatsapp, message)
-      window.open(whatsappUrl, "_blank")
+    setSubmitting(false)
+
+    const sellerWa = targetListing?.seller?.whatsapp?.trim()
+    let whatsappPhone = DIAMOV_SUPPORT_WHATSAPP
+    let whatsappMessage: string
+
+    if (targetListing && sellerWa) {
+      whatsappPhone = sellerWa
+      whatsappMessage = formatExchangeMessage(targetListing, exchangeDetails, clientName, clientPhone, clientCity)
+    } else if (targetListing) {
+      whatsappMessage =
+        formatExchangeMessage(targetListing, exchangeDetails, clientName, clientPhone, clientCity) +
+        `\n\n_(WhatsApp du vendeur non renseigné : message transmis au support DIAMOV.)_`
+    } else {
+      whatsappMessage = formatExchangeMessageWithoutListing(
+        exchangeDetails,
+        clientName,
+        clientPhone,
+        clientCity,
+        clientEmail || undefined,
+      )
     }
 
-    setSubmitting(false)
-    setSubmitted(true)
-  }
-
-  // Écran de succès après soumission
-  if (submitted) {
-    return (
-      <div className="min-h-screen bg-neutral-100">
-        <Header />
-        <div className="max-w-2xl mx-auto px-4 py-16">
-          <div className="bg-white rounded-2xl border border-neutral-200 p-8 text-center">
-            <div className="w-16 h-16 bg-green-50 rounded-2xl flex items-center justify-center mx-auto mb-5">
-              <CheckCircle2 className="w-8 h-8 text-green-600" />
-            </div>
-            <h1 className="text-2xl font-bold text-gray-900 mb-3">Demande envoyée avec succès !</h1>
-            <p className="text-neutral-400 text-sm mb-6 leading-relaxed max-w-md mx-auto">
-              {targetListing 
-                ? "Votre demande d'échange a été envoyée au vendeur via WhatsApp. Il vous contactera sous peu."
-                : "Votre demande d'échange a été enregistrée. Nos vendeurs partenaires vous contacteront sous 24h."}
-            </p>
-            
-            <div className="bg-neutral-100 rounded-xl p-4 text-left text-sm mb-6 max-w-sm mx-auto">
-              <p className="font-semibold text-gray-900 mb-2">Récapitulatif :</p>
-              <p className="text-neutral-500">
-                <span className="font-medium">Votre iPhone :</span> {currentModel} {currentCapacity}
-              </p>
-              <p className="text-neutral-500">
-                <span className="font-medium">iPhone souhaité :</span> {desiredModel} {desiredCapacity}
-              </p>
-            </div>
-
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <button
-                onClick={() => router.push("/boutique")}
-                className="px-6 py-3 bg-brand-800 text-white rounded-xl font-semibold hover:bg-brand-700 transition-all"
-              >
-                Voir la boutique
-              </button>
-              <button
-                onClick={() => router.push("/")}
-                className="px-6 py-3 border border-neutral-200 text-neutral-500 rounded-xl font-semibold hover:bg-neutral-100 transition-colors"
-              >
-                Retour à l'accueil
-              </button>
-            </div>
-          </div>
-        </div>
-        <Footer />
-      </div>
-    )
+    const whatsappUrl = buildWhatsAppLink(whatsappPhone, whatsappMessage)
+    // Même onglet : après les `await` (photos + API), `window.open` est souvent bloqué comme popup sur Safari / Chrome mobile.
+    window.location.assign(whatsappUrl)
   }
 
   return (

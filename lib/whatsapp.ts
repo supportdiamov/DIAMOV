@@ -1,5 +1,11 @@
 import type { Listing, ExchangeDetails } from "./types"
 
+/** WhatsApp équipe (échanges sans annonce, chatbot, secours). */
+export const DIAMOV_SUPPORT_WHATSAPP = "+221778515563"
+
+/** Longueur max prudente pour l’URL `wa.me` (navigateurs mobiles, proxies). */
+const WA_ME_MAX_URL_LENGTH = 2000
+
 /**
  * Convertit la valeur numérique de l'état de batterie (qui correspond
  * à la borne basse d'un palier sélectionné par l'utilisateur dans le
@@ -26,11 +32,95 @@ function formatBatteryHealth(value: number, lang: "fr" | "en" = "fr"): string {
   }
 }
 
-// Build WhatsApp link
+// Build WhatsApp link (tronque le texte si l’URL dépasse la limite — évite les échecs silencieux sur mobile)
 export function buildWhatsAppLink(phone: string, message: string): string {
   const cleanPhone = phone.replace(/[^0-9+]/g, "")
-  const encodedMessage = encodeURIComponent(message)
-  return `https://wa.me/${cleanPhone}?text=${encodedMessage}`
+  const prefix = `https://wa.me/${cleanPhone}?text=`
+  let body = message
+  const suffix = "\n\n_(Message tronqué pour WhatsApp ; détail complet enregistré sur DIAMOV.)_"
+
+  for (let i = 0; i < 24; i++) {
+    const encoded = encodeURIComponent(body)
+    if (prefix.length + encoded.length <= WA_ME_MAX_URL_LENGTH) {
+      return prefix + encoded
+    }
+    if (body.length < 120) {
+      return prefix + encodeURIComponent(body.slice(0, 80))
+    }
+    body = body.slice(0, Math.floor(body.length * 0.82)) + suffix
+  }
+  return prefix + encodeURIComponent(body.slice(0, 100))
+}
+
+/** Message d’échange pour le support (pas d’annonce / pas de WhatsApp vendeur). */
+export function formatExchangeMessageWithoutListing(
+  exchangeDetails: ExchangeDetails,
+  clientName: string,
+  clientPhone: string,
+  clientCity: string,
+  clientEmail?: string | null,
+): string {
+  const {
+    currentModel,
+    currentCapacity,
+    currentCondition,
+    conditionDetails,
+    desiredModel,
+    desiredCapacity,
+    minCondition,
+    maxBudgetCFA,
+    currentPhotos,
+  } = exchangeDetails
+
+  let msg = `🔄 Bonjour ! Je souhaite échanger mon iPhone :\n\n`
+  msg += `━━━━━━━━━━━━━━━━━━━━\n`
+  msg += `📱 *MON IPHONE ACTUEL*\n\n`
+  msg += `▫️ Modèle : ${currentModel} ${currentCapacity}\n`
+  msg += `▫️ État général : ${currentCondition}\n`
+
+  const screenEmoji =
+    conditionDetails.screenStatus === "never_changed" ? "✨" : conditionDetails.screenStatus === "changed" ? "🔧" : "⚠️"
+  const screenText =
+    conditionDetails.screenStatus === "never_changed"
+      ? "Jamais changé/Bon état"
+      : conditionDetails.screenStatus === "changed"
+        ? "Écran changé"
+        : "Fissuré"
+  msg += `▫️ Écran : ${screenEmoji} ${screenText}\n`
+
+  msg += `▫️ Batterie : 🔋 ${formatBatteryHealth(conditionDetails.batteryHealth)}`
+  msg += ` (${conditionDetails.batteryReplaced ? "Changée ✅" : "Jamais changée"})\n`
+
+  const faceIdEmoji = conditionDetails.faceIdWorking ? "✅" : "❌"
+  msg += `▫️ Face ID : ${faceIdEmoji} ${conditionDetails.faceIdWorking ? "Fonctionne" : "Ne fonctionne pas"}\n`
+
+  if (currentPhotos && currentPhotos.length > 0) {
+    msg += `\n📸 *PHOTOS DE MON IPHONE*\n`
+    currentPhotos.forEach((url, idx) => {
+      const label = idx === 0 ? "Face" : idx === 1 ? "Dos" : `Photo ${idx + 1}`
+      msg += `▫️ ${label} : ${url}\n`
+    })
+  }
+
+  msg += `\n━━━━━━━━━━━━━━━━━━━━\n`
+  msg += `📱 *IPHONE SOUHAITÉ*\n\n`
+  msg += `▫️ Modèle : ${desiredModel} ${desiredCapacity}\n`
+  msg += `▫️ État min souhaité : ${minCondition}\n`
+
+  if (maxBudgetCFA) {
+    msg += `\n💰 Budget différence max : ${maxBudgetCFA.toLocaleString()} CFA\n`
+  }
+
+  msg += `\n━━━━━━━━━━━━━━━━━━━━\n`
+  msg += `👤 *MES COORDONNÉES*\n\n`
+  msg += `▫️ Nom : ${clientName}\n`
+  msg += `▫️ Téléphone : 📞 ${clientPhone}\n`
+  msg += `▫️ Ville : 📍 ${clientCity}`
+  if (clientEmail) {
+    msg += `\n▫️ Email : ${clientEmail}`
+  }
+
+  return msg
 }
 
 // Format buy message with emojis
@@ -255,7 +345,7 @@ export function buildWhatsAppExchangeLink(params: {
   msg += `▫️ Ville : 📍 ${params.city}`
 
   // Use general support number for exchanges
-  return buildWhatsAppLink("+221778515563", msg)
+  return buildWhatsAppLink(DIAMOV_SUPPORT_WHATSAPP, msg)
 }
 
 export function buildWhatsAppSellerLink(params: {
@@ -273,5 +363,5 @@ export function buildWhatsAppSellerLink(params: {
   msg += `✅ Je souhaite rejoindre votre réseau de vendeurs vérifiés.`
 
   // Use general support number for seller applications
-  return buildWhatsAppLink("+221778515563", msg)
+  return buildWhatsAppLink(DIAMOV_SUPPORT_WHATSAPP, msg)
 }
