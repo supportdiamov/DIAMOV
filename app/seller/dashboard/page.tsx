@@ -73,12 +73,19 @@ export default function SellerDashboardPage() {
   const handleMarkAsSold = async (listingId: string) => {
     if (!confirm("Marquer cette annonce comme vendue ?")) return
     try {
-      await fetch(`/api/listings/${listingId}`, {
+      const res = await fetch(`/api/listings/${listingId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: "SOLD" }),
       })
-      setSellerListings((prev) => prev.map((l) => l.id === listingId ? { ...l, status: "SOLD" as any } : l))
+      if (!res.ok) {
+        let msg = "Erreur lors de la mise à jour"
+        try { const d = await res.json(); if (d?.error) msg = d.error } catch {}
+        alert(msg)
+        return
+      }
+      const { listing } = await res.json()
+      setSellerListings((prev) => prev.map((l) => l.id === listingId ? { ...l, status: listing?.status ?? "SOLD" } : l))
     } catch {
       alert("Erreur lors de la mise à jour")
     }

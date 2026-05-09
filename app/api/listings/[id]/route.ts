@@ -23,7 +23,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   }
 }
 
-/** Champs autorisés à la mise à jour côté vendeur (jamais sellerId, status, etc.) */
+/** Champs autorisés à la mise à jour côté vendeur (jamais sellerId). */
 const SELLER_ALLOWED_FIELDS = new Set([
   "title",
   "model",
@@ -35,10 +35,16 @@ const SELLER_ALLOWED_FIELDS = new Set([
   "photos",
   "description",
   "allowExchange",
+  // Le vendeur peut basculer son annonce entre PUBLISHED / SOLD / DRAFT.
+  // SUSPENDED reste une action exclusivement admin (cf. whitelist plus bas).
+  "status",
 ])
 
+/** Statuts qu'un vendeur a le droit de positionner sur sa propre annonce. */
+const SELLER_ALLOWED_STATUSES = new Set(["PUBLISHED", "SOLD", "DRAFT"])
+
 /** Champs autorisés à un admin (en plus de ceux du vendeur). */
-const ADMIN_EXTRA_FIELDS = new Set(["status", "sellerId", "featuredUntil"])
+const ADMIN_EXTRA_FIELDS = new Set(["sellerId", "featuredUntil"])
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireAuth(request)
@@ -65,7 +71,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
     const data: Record<string, unknown> = {}
     for (const [key, value] of Object.entries(body)) {
-      if (allowed.has(key)) data[key] = value
+      if (!allowed.has(key)) continue
+      if (key === "status" && !isAdmin && typeof value === "string" && !SELLER_ALLOWED_STATUSES.has(value)) {
+        return NextResponse.json(
+          { error: "Statut non autorisé pour un vendeur." },
+          { status: 403 },
+        )
+      }
+      data[key] = value
     }
 
     const updated = await prisma.listing.update({
