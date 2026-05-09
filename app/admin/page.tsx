@@ -218,7 +218,7 @@ export default function AdminDashboardPage() {
   }
 
   const handleViewListing = (listingId: string) => {
-    const listing = listings.find((l) => l.id === listingId)
+    const listing = allListings.find((l) => l.id === listingId)
     // Pour les annonces non publiées (vendu / suspendu / brouillon), on ouvre la fiche en mode
     // « aperçu administrateur » : le visiteur lambda voit lui une page « Annonce indisponible ».
     const path =
