@@ -202,8 +202,17 @@ function ProductDetailClient({ listing }: { listing: Listing }) {
                 href={`/seller/${listing.seller?.id}`}
                 className="flex items-center gap-3 p-3 -mx-1 rounded-xl hover:bg-neutral-100 transition-colors mb-6"
               >
-                <div className="w-11 h-11 bg-brand-800 rounded-xl flex items-center justify-center text-white font-bold text-sm shrink-0">
-                  {listing.seller?.shopName.charAt(0)}
+                <div className="w-11 h-11 rounded-xl overflow-hidden shrink-0 bg-brand-800 flex items-center justify-center text-white font-bold text-sm">
+                  {listing.seller?.logo ? (
+                    <img
+                      src={listing.seller.logo}
+                      alt={listing.seller.shopName}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <span>{listing.seller?.shopName.charAt(0)}</span>
+                  )}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="font-semibold text-gray-900 text-sm">{listing.seller?.shopName}</div>

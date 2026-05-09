@@ -15,6 +15,7 @@ interface Seller {
   shopName: string
   city: string
   whatsapp: string
+  logo?: string | null
   verified: boolean
   suspended: boolean
   rating: number
@@ -573,8 +574,13 @@ export default function AdminDashboardPage() {
                       <div key={app.id} className="border border-neutral-200 rounded-xl p-5 hover:border-brand-200 transition-all">
                         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-4">
                           <div className="flex items-start gap-3 min-w-0">
-                            <div className="w-11 h-11 bg-brand-800 rounded-xl flex items-center justify-center text-white font-bold text-sm shrink-0">
-                              {app.shopName.charAt(0)}
+                            <div className="w-11 h-11 rounded-xl overflow-hidden shrink-0 bg-brand-800 flex items-center justify-center text-white font-bold text-sm">
+                              {app.shopLogo ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={app.shopLogo} alt={app.shopName} className="w-full h-full object-cover" />
+                              ) : (
+                                <span>{app.shopName.charAt(0)}</span>
+                              )}
                             </div>
                             <div className="min-w-0">
                               <h3 className="font-semibold text-gray-900 break-words">{app.shopName}</h3>
@@ -637,10 +643,15 @@ export default function AdminDashboardPage() {
                       }`}>
                         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                           <div className="flex items-start gap-3 min-w-0">
-                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm shrink-0 ${
+                            <div className={`w-10 h-10 rounded-xl overflow-hidden shrink-0 flex items-center justify-center text-white font-bold text-sm ${
                               seller.suspended ? "bg-red-400" : "bg-brand-800"
                             }`}>
-                              {seller.shopName.charAt(0)}
+                              {seller.logo ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={seller.logo} alt={seller.shopName} className="w-full h-full object-cover" />
+                              ) : (
+                                <span>{seller.shopName.charAt(0)}</span>
+                              )}
                             </div>
                             <div className="min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">

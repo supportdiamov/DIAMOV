@@ -126,8 +126,17 @@ export function ProductCard({ listing, showFavorite = true }: ProductCardProps) 
           onClick={(e) => e.stopPropagation()}
           className="flex items-center gap-2.5 mb-3 py-2.5 px-3 -mx-1 rounded-xl hover:bg-neutral-100 transition-colors"
         >
-          <div className="w-8 h-8 bg-brand-800 rounded-lg flex items-center justify-center text-white font-semibold text-xs shrink-0">
-            {listing.seller?.shopName.charAt(0) || "S"}
+          <div className="w-8 h-8 rounded-lg overflow-hidden shrink-0 bg-brand-800 flex items-center justify-center text-white font-semibold text-xs">
+            {listing.seller?.logo ? (
+              <img
+                src={listing.seller.logo}
+                alt={listing.seller.shopName}
+                className="w-full h-full object-cover"
+                loading="lazy"
+              />
+            ) : (
+              <span>{listing.seller?.shopName.charAt(0) || "S"}</span>
+            )}
           </div>
           <div className="flex-1 min-w-0">
             <div className="text-sm font-medium text-gray-900 truncate">{listing.seller?.shopName}</div>
