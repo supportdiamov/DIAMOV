@@ -475,12 +475,13 @@ export const iPhoneModels: iPhoneModel[] = [
   "iPhone XS Max",
   "iPhone XS",
   "iPhone XR",
-  "iPhone SE (2022)",
+  "iPhone SE (1ère gen)",
   "iPhone SE (2020)",
+  "iPhone SE (2022)",
 ]
 
-// Capacities
-export const capacities: Capacity[] = ["64GB", "128GB", "256GB", "512GB", "1TB"]
+/** Ordre d'affichage des capacités (toutes les valeurs possibles sur le catalogue). */
+export const capacities: Capacity[] = ["16GB", "32GB", "64GB", "128GB", "256GB", "512GB", "1TB"]
 
 // Conditions
 export const conditions: Condition[] = ["Neuf", "Comme neuf", "Excellent", "Très bon", "Bon", "Correct"]
@@ -521,8 +522,9 @@ export const cities = [
   "Fatick",
 ]
 
-// Model-to-storage mapping for dependent dropdowns
+// Model-to-storage mapping for dependent dropdowns (capacités officielles par modèle)
 export const modelStorageMap: Record<iPhoneModel, Capacity[]> = {
+  "iPhone SE (1ère gen)": ["16GB", "32GB", "64GB"],
   "iPhone XR": ["64GB", "128GB", "256GB"],
   "iPhone XS": ["64GB", "256GB", "512GB"],
   "iPhone XS Max": ["64GB", "256GB", "512GB"],
@@ -557,6 +559,23 @@ export const modelStorageMap: Record<iPhoneModel, Capacity[]> = {
   "iPhone SE (2022)": ["64GB", "128GB", "256GB"],
 }
 
-export function getValidCapacities(model: iPhoneModel): Capacity[] {
-  return modelStorageMap[model] || capacities
+export function getValidCapacities(model: iPhoneModel | string): Capacity[] {
+  const caps = (modelStorageMap as Record<string, Capacity[] | undefined>)[model]
+  return caps ?? capacities
+}
+
+/** Capacités proposées en filtre boutique : toutes les variantes si aucun modèle coché, sinon union des modèles sélectionnés. */
+export function getDistinctCapacitiesForModels(selectedModels: string[]): Capacity[] {
+  const set = new Set<Capacity>()
+  if (selectedModels.length === 0) {
+    for (const caps of Object.values(modelStorageMap)) {
+      for (const c of caps) set.add(c)
+    }
+  } else {
+    for (const m of selectedModels) {
+      const caps = modelStorageMap[m as iPhoneModel]
+      if (caps) for (const c of caps) set.add(c)
+    }
+  }
+  return capacities.filter((c) => set.has(c))
 }

@@ -31,8 +31,12 @@ export interface Seller {
   createdAt: Date
 }
 
-// iPhone models and specs
+// iPhone models and specs (must match `iPhoneModels` + `modelStorageMap` in lib/data.ts)
 export type iPhoneModel =
+  | "iPhone 17 Pro Max"
+  | "iPhone 17 Pro"
+  | "iPhone 17"
+  | "iPhone Air"
   | "iPhone 16 Pro Max"
   | "iPhone 16 Pro"
   | "iPhone 16 Plus"
@@ -56,10 +60,14 @@ export type iPhoneModel =
   | "iPhone 11 Pro Max"
   | "iPhone 11 Pro"
   | "iPhone 11"
-  | "iPhone SE (2022)"
+  | "iPhone XS Max"
+  | "iPhone XS"
+  | "iPhone XR"
+  | "iPhone SE (1ère gen)"
   | "iPhone SE (2020)"
+  | "iPhone SE (2022)"
 
-export type Capacity = "64GB" | "128GB" | "256GB" | "512GB" | "1TB"
+export type Capacity = "16GB" | "32GB" | "64GB" | "128GB" | "256GB" | "512GB" | "1TB"
 
 export type Condition = "Neuf" | "Comme neuf" | "Excellent" | "Très bon" | "Bon" | "Correct"
 

@@ -7,7 +7,7 @@ import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { useRouter, useParams } from "next/navigation"
 import { getCurrentUser } from "@/lib/auth"
-import { iPhoneModels, capacities, conditions, colors, cities } from "@/lib/data"
+import { iPhoneModels, getValidCapacities, conditions, colors, cities } from "@/lib/data"
 import type { iPhoneModel, Capacity, Condition, Color } from "@/lib/types"
 import { ArrowLeft, Upload, X, Loader2 } from "lucide-react"
 import Link from "next/link"
@@ -34,6 +34,13 @@ export default function EditListingPage() {
   const [photos, setPhotos] = useState<string[]>([])
   const [photoUploading, setPhotoUploading] = useState(false)
   const [photoError, setPhotoError] = useState<string | null>(null)
+  const [validCapacities, setValidCapacities] = useState<Capacity[]>(() => getValidCapacities("iPhone 15 Pro"))
+
+  useEffect(() => {
+    const vc = getValidCapacities(model)
+    setValidCapacities(vc)
+    setCapacity((prev) => (vc.includes(prev as Capacity) ? prev : vc[0]))
+  }, [model])
 
   useEffect(() => {
     const user = getCurrentUser()
@@ -195,7 +202,7 @@ export default function EditListingPage() {
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 required
               >
-                {capacities.map((c) => (
+                {validCapacities.map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>

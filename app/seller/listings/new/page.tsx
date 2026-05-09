@@ -7,25 +7,12 @@ import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { useRouter } from "next/navigation"
 import { getCurrentUser } from "@/lib/auth"
-import { iPhoneModels, capacities, conditions, colors, cities } from "@/lib/data"
+import { iPhoneModels, getValidCapacities, conditions, colors, cities } from "@/lib/data"
 import { getSession } from "@/lib/auth"
 import type { iPhoneModel, Capacity, Condition, Color } from "@/lib/types"
 import { ArrowLeft, Upload, X, Loader2 } from "lucide-react"
 import Link from "next/link"
 import { uploadFileToCloudinary, UploadError } from "@/lib/upload-client"
-
-// Function to get valid capacities based on the selected model
-const getValidCapacities = (model: iPhoneModel): Capacity[] => {
-  // Example logic: return capacities based on the model
-  switch (model) {
-    case "iPhone 15 Pro":
-      return ["128GB", "256GB", "512GB"]
-    case "iPhone 15":
-      return ["64GB", "128GB", "256GB"]
-    default:
-      return capacities
-  }
-}
 
 export default function NewListingPage() {
   const router = useRouter()
@@ -46,7 +33,7 @@ export default function NewListingPage() {
   const [photoError, setPhotoError] = useState<string | null>(null)
 
   // State for valid capacities based on selected model
-  const [validCapacities, setValidCapacities] = useState<Capacity[]>([])
+  const [validCapacities, setValidCapacities] = useState<Capacity[]>(() => getValidCapacities("iPhone 15 Pro"))
 
   useEffect(() => {
     const user = getCurrentUser()
@@ -58,14 +45,10 @@ export default function NewListingPage() {
   }, [router])
 
   useEffect(() => {
-    if (model) {
-      const capacities = getValidCapacities(model)
-      setValidCapacities(capacities)
-      // Reset capacity if current selection is not valid for new model
-      if (!capacities.includes(capacity)) {
-        setCapacity(capacities[0])
-      }
-    }
+    if (!model) return
+    const caps = getValidCapacities(model)
+    setValidCapacities(caps)
+    setCapacity((prev) => (caps.includes(prev) ? prev : caps[0]))
   }, [model])
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {

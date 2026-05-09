@@ -8,7 +8,7 @@ import {
 } from "./intents"
 import { faqData } from "./faq-data"
 import { getResponse } from "./responses"
-import { iPhoneModels, modelStorageMap } from "../data"
+import { iPhoneModels, getValidCapacities } from "../data"
 import type { iPhoneModel, Capacity } from "../types"
 import { calculateTopUp, formatEstimation, type PhoneConditionDetails } from "./estimation"
 
@@ -194,7 +194,7 @@ export class ChatbotService {
         this.addMessage("assistant", response, screenButtons)
         return response
       }
-      const validCapacities = modelStorageMap[slots.currentModel].join(", ")
+      const validCapacities = getValidCapacities(slots.currentModel).join(", ")
       const response = getResponse("invalid_capacity", this.session.language) + validCapacities
       const capacityButtons = this.getCapacityButtons(slots.currentModel)
       this.addMessage("assistant", response, capacityButtons)
@@ -282,7 +282,7 @@ export class ChatbotService {
         slots.desiredCapacity = capacity
         return this.showEstimation()
       }
-      const validCapacities = modelStorageMap[slots.desiredModel].join(", ")
+      const validCapacities = getValidCapacities(slots.desiredModel).join(", ")
       const response = getResponse("invalid_capacity", this.session.language) + validCapacities
       const capacityButtons = this.getCapacityButtons(slots.desiredModel)
       this.addMessage("assistant", response, capacityButtons)
@@ -429,7 +429,7 @@ export class ChatbotService {
   }
 
   private extractCapacity(message: string, model: iPhoneModel): Capacity | null {
-    const validCapacities = modelStorageMap[model]
+    const validCapacities = getValidCapacities(model)
     const normalized = message.toLowerCase().replace(/\s/g, "")
 
     for (const capacity of validCapacities) {
@@ -580,8 +580,8 @@ export class ChatbotService {
   }
 
   private getCapacityButtons(model: iPhoneModel): QuickReply[] {
-    const capacities = modelStorageMap[model] || []
-    return capacities.map((capacity) => ({
+    const caps = getValidCapacities(model)
+    return caps.map((capacity) => ({
       id: capacity,
       label: capacity,
       value: capacity,

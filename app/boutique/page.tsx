@@ -4,9 +4,11 @@ import { useState, useMemo, useEffect } from "react"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { ProductCard } from "@/components/product-card"
-import { iPhoneModels, capacities, conditions, cities } from "@/lib/data"
+import { iPhoneModels, getDistinctCapacitiesForModels, conditions, cities } from "@/lib/data"
 import type { Listing } from "@/lib/types"
-import { Search, SlidersHorizontal, X, Smartphone } from "lucide-react"
+import { Search, SlidersHorizontal, X, Smartphone, ChevronLeft, ChevronRight } from "lucide-react"
+
+const PAGE_SIZE = 12
 
 export default function BoutiquePage() {
   const [listings, setListings] = useState<Listing[]>([])
@@ -20,6 +22,7 @@ export default function BoutiquePage() {
   const [maxPrice, setMaxPrice] = useState("")
   const [sortBy, setSortBy] = useState<"recent" | "price-asc" | "price-desc">("recent")
   const [showMobileFilters, setShowMobileFilters] = useState(false)
+  const [page, setPage] = useState(1)
 
   useEffect(() => {
     async function fetchListings() {
@@ -35,6 +38,12 @@ export default function BoutiquePage() {
     }
     fetchListings()
   }, [])
+
+  const filterCapacities = useMemo(() => getDistinctCapacitiesForModels(selectedModels), [selectedModels])
+
+  useEffect(() => {
+    setSelectedCapacities((prev) => prev.filter((c) => filterCapacities.includes(c)))
+  }, [filterCapacities])
 
   const filteredListings = useMemo(() => {
     let filtered = [...listings]
@@ -72,6 +81,28 @@ export default function BoutiquePage() {
 
     return filtered
   }, [listings, searchQuery, selectedModels, selectedCapacities, selectedConditions, selectedCities, minPrice, maxPrice, sortBy])
+
+  const totalPages = Math.max(1, Math.ceil(filteredListings.length / PAGE_SIZE))
+
+  useEffect(() => {
+    setPage(1)
+  }, [searchQuery, selectedModels, selectedCapacities, selectedConditions, selectedCities, minPrice, maxPrice, sortBy])
+
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
+
+  const paginatedListings = useMemo(() => {
+    const start = (page - 1) * PAGE_SIZE
+    return filteredListings.slice(start, start + PAGE_SIZE)
+  }, [filteredListings, page])
+
+  const pageNumbers = useMemo(() => {
+    const max = 5
+    if (totalPages <= max) return Array.from({ length: totalPages }, (_, i) => i + 1)
+    const start = Math.max(1, Math.min(page - 2, totalPages - max + 1))
+    return Array.from({ length: max }, (_, i) => start + i)
+  }, [page, totalPages])
 
   const toggleFilter = <T,>(value: T, selected: T[], setSelected: (values: T[]) => void) => {
     if (selected.includes(value)) {
@@ -114,7 +145,7 @@ export default function BoutiquePage() {
       <div>
         <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">Modèle</label>
         <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-          {iPhoneModels.slice(0, 12).map((model) => (
+          {iPhoneModels.map((model) => (
             <label key={model} className="flex items-center gap-2.5 cursor-pointer py-1 px-2 rounded-lg hover:bg-neutral-100 transition-colors">
               <input
                 type="checkbox"
@@ -131,8 +162,8 @@ export default function BoutiquePage() {
       {/* Capacity */}
       <div>
         <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">Capacité</label>
-        <div className="flex flex-wrap gap-2">
-          {capacities.map((capacity) => (
+        <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto pr-1">
+          {filterCapacities.map((capacity) => (
             <button
               key={capacity}
               onClick={() => toggleFilter(capacity, selectedCapacities, setSelectedCapacities)}
@@ -151,7 +182,7 @@ export default function BoutiquePage() {
       {/* Condition */}
       <div>
         <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">État</label>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto pr-1">
           {conditions.map((condition) => (
             <button
               key={condition}
@@ -192,8 +223,8 @@ export default function BoutiquePage() {
       {/* City */}
       <div>
         <label className="block text-xs font-semibold text-neutral-400 uppercase tracking-wider mb-2">Ville</label>
-        <div className="flex flex-wrap gap-2">
-          {cities.slice(0, 8).map((city) => (
+        <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto pr-1">
+          {cities.map((city) => (
             <button
               key={city}
               onClick={() => toggleFilter(city, selectedCities, setSelectedCities)}
@@ -318,11 +349,84 @@ export default function BoutiquePage() {
                 ))}
               </div>
             ) : filteredListings.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                {filteredListings.map((listing) => (
-                  <ProductCard key={listing.id} listing={listing} />
-                ))}
-              </div>
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {paginatedListings.map((listing) => (
+                    <ProductCard key={listing.id} listing={listing} />
+                  ))}
+                </div>
+
+                {totalPages > 1 && (
+                  <nav
+                    aria-label="Pagination des annonces"
+                    className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 bg-white rounded-xl border border-neutral-200 px-5 py-3"
+                  >
+                    <p className="text-xs text-neutral-400">
+                      Page <span className="font-semibold text-gray-900">{page}</span> sur{" "}
+                      <span className="font-semibold text-gray-900">{totalPages}</span>
+                      {" · "}
+                      <span className="font-semibold text-gray-900">{filteredListings.length}</span> annonce
+                      {filteredListings.length > 1 ? "s" : ""}
+                    </p>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                        disabled={page === 1}
+                        aria-label="Page précédente"
+                        className="w-9 h-9 flex items-center justify-center rounded-lg border border-neutral-200 text-gray-700 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      {pageNumbers[0] > 1 && (
+                        <>
+                          <button
+                            onClick={() => setPage(1)}
+                            className="w-9 h-9 flex items-center justify-center rounded-lg text-sm font-medium text-gray-700 hover:bg-neutral-100"
+                          >
+                            1
+                          </button>
+                          {pageNumbers[0] > 2 && <span className="px-1 text-neutral-400">…</span>}
+                        </>
+                      )}
+                      {pageNumbers.map((p) => (
+                        <button
+                          key={p}
+                          onClick={() => setPage(p)}
+                          aria-current={p === page ? "page" : undefined}
+                          className={`w-9 h-9 flex items-center justify-center rounded-lg text-sm font-medium transition-colors ${
+                            p === page
+                              ? "bg-brand-800 text-white"
+                              : "text-gray-700 hover:bg-neutral-100"
+                          }`}
+                        >
+                          {p}
+                        </button>
+                      ))}
+                      {pageNumbers[pageNumbers.length - 1] < totalPages && (
+                        <>
+                          {pageNumbers[pageNumbers.length - 1] < totalPages - 1 && (
+                            <span className="px-1 text-neutral-400">…</span>
+                          )}
+                          <button
+                            onClick={() => setPage(totalPages)}
+                            className="w-9 h-9 flex items-center justify-center rounded-lg text-sm font-medium text-gray-700 hover:bg-neutral-100"
+                          >
+                            {totalPages}
+                          </button>
+                        </>
+                      )}
+                      <button
+                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                        disabled={page === totalPages}
+                        aria-label="Page suivante"
+                        className="w-9 h-9 flex items-center justify-center rounded-lg border border-neutral-200 text-gray-700 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </nav>
+                )}
+              </>
             ) : (
               <div className="text-center py-20">
                 <div className="w-16 h-16 bg-neutral-200 rounded-2xl flex items-center justify-center mx-auto mb-4">
