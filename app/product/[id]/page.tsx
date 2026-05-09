@@ -1,19 +1,29 @@
 "use client"
 
-import { useSearchParams } from "next/navigation"
 import Link from "next/link"
+import { useSearchParams } from "next/navigation"
 import { Header } from "@/components/header"
 import { Footer } from "@/components/footer"
 import { ChatWidgetProvider } from "@/components/chat-widget-provider"
-import { MapPin, Star, Phone, ShieldCheck, ArrowLeft, RefreshCw, Smartphone, HardDrive, Palette, Activity } from "lucide-react"
+import { MapPin, Star, Phone, ShieldCheck, ArrowLeft, RefreshCw, Smartphone, HardDrive, Palette, Activity, Eye } from "lucide-react"
 import { formatPrice, formatDate } from "@/lib/utils"
 import { buildWhatsAppLink } from "@/lib/whatsapp"
+import { getSession } from "@/lib/auth"
 import type { Listing } from "@/lib/types"
 import { useEffect, useState } from "react"
 
 export default function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const [listing, setListing] = useState<Listing | null>(null)
   const [loading, setLoading] = useState(true)
+  const searchParams = useSearchParams()
+  // Mode aperçu : déclenché depuis l'admin (bouton « Aperçu »).
+  // L'admin connecté garde l'aperçu même sans le flag ; un visiteur ne peut pas s'auto-attribuer ce droit.
+  const previewRequested = searchParams.get("preview") === "1"
+  const [isAdmin, setIsAdmin] = useState(false)
+
+  useEffect(() => {
+    setIsAdmin(getSession()?.user?.role === "ADMIN")
+  }, [])
 
   useEffect(() => {
     async function fetchListing() {
@@ -65,14 +75,86 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
     )
   }
 
-  return <ProductDetailClient listing={listing} />
+  // Annonce non publiée → on cache la fiche au public.
+  // Seul un admin (avec le flag preview ou simplement connecté) peut la voir en mode aperçu.
+  const isPublic = listing.status === "PUBLISHED"
+  const adminPreview = !isPublic && isAdmin && previewRequested
+
+  if (!isPublic && !adminPreview) {
+    return <ProductUnavailable listing={listing} />
+  }
+
+  return <ProductDetailClient listing={listing} adminPreview={adminPreview} />
 }
 
-function ProductDetailClient({ listing }: { listing: Listing }) {
-  const searchParams = useSearchParams()
+function ProductUnavailable({ listing }: { listing: Listing }) {
+  const label =
+    listing.status === "SOLD"
+      ? "Annonce vendue"
+      : listing.status === "SUSPENDED"
+        ? "Annonce suspendue"
+        : "Annonce non publiée"
+  const detail =
+    listing.status === "SOLD"
+      ? "Ce téléphone a déjà trouvé preneur. Découvrez d'autres iPhones disponibles dans la boutique."
+      : listing.status === "SUSPENDED"
+        ? "Cette annonce n'est temporairement plus disponible."
+        : "Cette annonce n'est pas encore publique."
+
+  return (
+    <div className="min-h-screen bg-neutral-100">
+      <Header />
+      <div className="max-w-2xl mx-auto px-4 lg:px-8 py-12">
+        <Link
+          href="/boutique"
+          className="inline-flex items-center gap-2 text-neutral-400 hover:text-brand-800 mb-6 text-sm font-medium transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Retour à la boutique
+        </Link>
+
+        <div className="bg-white rounded-2xl border border-neutral-200 overflow-hidden">
+          <div className="relative bg-neutral-100">
+            <img
+              src={listing.photos?.[0] || "/placeholder.svg?height=400&width=400&query=iPhone"}
+              alt={listing.title}
+              className="w-full aspect-4/3 object-contain p-6 grayscale opacity-70"
+            />
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="px-5 py-2 rounded-xl bg-red-600 text-white text-sm font-bold uppercase tracking-wide shadow-lg">
+                {listing.status === "SOLD" ? "Vendu" : listing.status === "SUSPENDED" ? "Indisponible" : "Non publié"}
+              </div>
+            </div>
+          </div>
+          <div className="p-6">
+            <h1 className="text-xl font-bold text-gray-900 mb-1">{listing.title}</h1>
+            <p className="text-sm text-neutral-400 mb-4">
+              {listing.model} • {listing.capacity}
+            </p>
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 mb-5">
+              <div className="font-semibold mb-1">{label}</div>
+              <div>{detail}</div>
+            </div>
+            <Link
+              href="/boutique"
+              className="inline-flex w-full items-center justify-center px-6 py-3 bg-brand-800 text-white rounded-xl text-sm font-semibold hover:bg-brand-700 transition-colors"
+            >
+              Voir d'autres annonces
+            </Link>
+          </div>
+        </div>
+      </div>
+      <Footer />
+    </div>
+  )
+}
+
+function ProductDetailClient({ listing, adminPreview = false }: { listing: Listing; adminPreview?: boolean }) {
   const [selectedPhoto, setSelectedPhoto] = useState(0)
+  const canTransact = listing.status === "PUBLISHED"
 
   const handleBuy = () => {
+    if (!canTransact) return
     const productUrl = `${window.location.origin}/product/${listing.id}`
     const message = `Bonjour, je suis intéressé par ${listing.title} (${listing.model} ${listing.capacity}, réf ${listing.id}) à ${listing.priceCFA.toLocaleString()} CFA.\n\nLien: ${productUrl}\n\nEst-il disponible ?`
     const whatsappUrl = buildWhatsAppLink(listing.seller?.whatsapp || "", message)
@@ -80,8 +162,18 @@ function ProductDetailClient({ listing }: { listing: Listing }) {
   }
 
   const handleExchange = () => {
+    if (!canTransact) return
     window.location.href = `/echanger?listing=${listing.id}`
   }
+
+  const statusBanner =
+    listing.status === "SOLD"
+      ? "Cette annonce est marquée comme vendue : l’achat et l’échange ne sont plus proposés."
+      : listing.status === "SUSPENDED"
+        ? "Cette annonce est suspendue et n’est plus disponible à la vente."
+        : listing.status === "DRAFT"
+          ? "Cette annonce n’est pas publiée (brouillon)."
+          : null
 
   const conditionColor = (c: string) => {
     if (c === "Neuf") return "bg-green-50 text-green-700 border-green-200"
@@ -104,6 +196,26 @@ function ProductDetailClient({ listing }: { listing: Listing }) {
           <ArrowLeft className="w-4 h-4" />
           Retour à la boutique
         </Link>
+
+        {adminPreview && (
+          <div
+            role="status"
+            className="mb-4 rounded-xl border border-purple-200 bg-purple-50 px-4 py-3 text-sm text-purple-900 flex items-center gap-2"
+          >
+            <Eye className="w-4 h-4" />
+            <span>
+              <strong>Aperçu administrateur</strong> — cette annonce n'est pas visible par les visiteurs.
+            </span>
+          </div>
+        )}
+        {statusBanner && (
+          <div
+            role="status"
+            className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+          >
+            {statusBanner}
+          </div>
+        )}
 
         <div className="grid lg:grid-cols-5 gap-8">
           {/* Images — 3 cols */}
@@ -144,10 +256,19 @@ function ProductDetailClient({ listing }: { listing: Listing }) {
                 <span className={`px-3 py-1 rounded-lg text-xs font-semibold border ${conditionColor(listing.condition)}`}>
                   {listing.condition}
                 </span>
-                {listing.allowExchange && (
+                {listing.allowExchange && canTransact && (
                   <span className="px-3 py-1 rounded-lg text-xs font-semibold bg-brand-50 text-brand-800 border border-brand-200 flex items-center gap-1">
                     <RefreshCw className="w-3 h-3" />
                     Échange possible
+                  </span>
+                )}
+                {!canTransact && (
+                  <span className="px-3 py-1 rounded-lg text-xs font-semibold bg-neutral-100 text-neutral-600 border border-neutral-200">
+                    {listing.status === "SOLD"
+                      ? "Vendu"
+                      : listing.status === "SUSPENDED"
+                        ? "Suspendu"
+                        : "Non publié"}
                   </span>
                 )}
                 {listing.seller?.verified && (
@@ -234,16 +355,20 @@ function ProductDetailClient({ listing }: { listing: Listing }) {
               {/* Action buttons */}
               <div className="space-y-2.5">
                 <button
+                  type="button"
                   onClick={handleBuy}
-                  className="w-full px-6 py-3.5 bg-brand-800 text-white rounded-xl font-semibold hover:bg-brand-700 transition-all hover:shadow-lg hover:shadow-brand-800/20 flex items-center justify-center gap-2"
+                  disabled={!canTransact}
+                  className="w-full px-6 py-3.5 bg-brand-800 text-white rounded-xl font-semibold hover:bg-brand-700 transition-all hover:shadow-lg hover:shadow-brand-800/20 flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:shadow-none"
                 >
                   <Phone className="w-4 h-4" />
                   Acheter via WhatsApp
                 </button>
                 {listing.allowExchange && (
                   <button
+                    type="button"
                     onClick={handleExchange}
-                    className="w-full px-6 py-3.5 bg-orange-500 text-white rounded-xl font-semibold hover:bg-orange-600 transition-all hover:shadow-lg hover:shadow-orange-500/20 flex items-center justify-center gap-2"
+                    disabled={!canTransact}
+                    className="w-full px-6 py-3.5 bg-orange-500 text-white rounded-xl font-semibold hover:bg-orange-600 transition-all hover:shadow-lg hover:shadow-orange-500/20 flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:shadow-none"
                   >
                     <RefreshCw className="w-4 h-4" />
                     Échanger mon iPhone
@@ -258,6 +383,7 @@ function ProductDetailClient({ listing }: { listing: Listing }) {
       </div>
 
       <ChatWidgetProvider
+        listingStatus={listing.status}
         contextListingId={listing.id}
         contextModel={listing.model}
         contextCapacity={listing.capacity}

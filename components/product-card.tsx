@@ -16,6 +16,7 @@ interface ProductCardProps {
 export function ProductCard({ listing, showFavorite = true }: ProductCardProps) {
   const router = useRouter()
   const featured = isFeatured(listing)
+  const canTransact = listing.status === "PUBLISHED"
   const [isFavorite, setIsFavorite] = useState(false)
 
   useEffect(() => {
@@ -45,6 +46,7 @@ export function ProductCard({ listing, showFavorite = true }: ProductCardProps) 
   const handleBuy = (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
+    if (!canTransact) return
     const productUrl = `${typeof window !== "undefined" ? window.location.origin : ""}/product/${listing.id}`
     const message = `Bonjour, je suis intéressé par ${listing.title} (${listing.model} ${listing.capacity}, réf ${listing.id}) à ${listing.priceCFA.toLocaleString()} CFA.\n\nLien: ${productUrl}\n\nEst-il disponible ?`
     const whatsappUrl = `https://wa.me/${listing.seller?.whatsapp?.replace(/[^0-9+]/g, "")}?text=${encodeURIComponent(message)}`
@@ -54,6 +56,7 @@ export function ProductCard({ listing, showFavorite = true }: ProductCardProps) 
   const handleExchange = (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
+    if (!canTransact) return
     window.location.href = `/echanger?listing=${listing.id}`
   }
 
@@ -79,7 +82,7 @@ export function ProductCard({ listing, showFavorite = true }: ProductCardProps) 
         />
         {/* Badges - Badge boost masqué côté utilisateur */}
         <div className="absolute top-3 left-3 flex flex-col gap-1.5">
-          {listing.allowExchange && (
+          {listing.allowExchange && canTransact && (
             <div className="flex items-center gap-1 bg-brand-800 text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg shadow-sm">
               <RefreshCw className="w-3 h-3" />
               Échange
@@ -153,21 +156,36 @@ export function ProductCard({ listing, showFavorite = true }: ProductCardProps) 
         </div>
 
         {/* Actions */}
-        <div className="grid grid-cols-2 gap-2 mt-auto">
-          <button
-            onClick={handleBuy}
-            className="px-3 py-2.5 bg-brand-800 text-white rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5 hover:bg-brand-700 transition-all hover:shadow-md hover:shadow-brand-800/20"
-          >
-            <ShoppingCart className="w-3.5 h-3.5" />
-            Acheter
-          </button>
-          <button
-            onClick={handleExchange}
-            className="px-3 py-2.5 bg-orange-500 text-white rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5 hover:bg-orange-600 transition-all hover:shadow-md hover:shadow-orange-500/20"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            Échanger
-          </button>
+        <div className="mt-auto space-y-2">
+          {!canTransact && (
+            <div className="text-center text-xs font-semibold text-neutral-500 py-2 rounded-xl bg-neutral-100">
+              {listing.status === "SOLD"
+                ? "Vendu"
+                : listing.status === "SUSPENDED"
+                  ? "Indisponible"
+                  : "Non publié"}
+            </div>
+          )}
+          <div className={`grid gap-2 ${canTransact ? "grid-cols-2" : "grid-cols-1"}`}>
+            <button
+              type="button"
+              onClick={handleBuy}
+              disabled={!canTransact}
+              className="px-3 py-2.5 bg-brand-800 text-white rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5 hover:bg-brand-700 transition-all hover:shadow-md hover:shadow-brand-800/20 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:shadow-none"
+            >
+              <ShoppingCart className="w-3.5 h-3.5" />
+              Acheter
+            </button>
+            <button
+              type="button"
+              onClick={handleExchange}
+              disabled={!canTransact}
+              className="px-3 py-2.5 bg-orange-500 text-white rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5 hover:bg-orange-600 transition-all hover:shadow-md hover:shadow-orange-500/20 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:shadow-none"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              Échanger
+            </button>
+          </div>
         </div>
       </div>
     </div>

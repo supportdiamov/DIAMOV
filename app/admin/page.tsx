@@ -218,7 +218,14 @@ export default function AdminDashboardPage() {
   }
 
   const handleViewListing = (listingId: string) => {
-    router.push(`/product/${listingId}`)
+    const listing = listings.find((l) => l.id === listingId)
+    // Pour les annonces non publiées (vendu / suspendu / brouillon), on ouvre la fiche en mode
+    // « aperçu administrateur » : le visiteur lambda voit lui une page « Annonce indisponible ».
+    const path =
+      listing && listing.status !== "PUBLISHED"
+        ? `/product/${listingId}?preview=1`
+        : `/product/${listingId}`
+    router.push(path)
   }
 
   const isListingBoosted = (listing: Listing) => {
@@ -850,9 +857,12 @@ export default function AdminDashboardPage() {
                                 </div>
                               </div>
                               <div className="flex flex-wrap gap-2 mt-3">
-                                <button onClick={() => handleViewListing(listing.id)}
-                                  className="px-3 py-1.5 bg-neutral-100 text-neutral-500 rounded-lg text-xs font-medium hover:bg-neutral-200 flex items-center gap-1 transition-colors">
-                                  <Eye className="w-3 h-3" /> Voir
+                                <button
+                                  onClick={() => handleViewListing(listing.id)}
+                                  title={listing.status === "PUBLISHED" ? "Voir l'annonce" : "Aperçu — annonce non publique"}
+                                  className="px-3 py-1.5 bg-neutral-100 text-neutral-500 rounded-lg text-xs font-medium hover:bg-neutral-200 flex items-center gap-1 transition-colors"
+                                >
+                                  <Eye className="w-3 h-3" /> {listing.status === "PUBLISHED" ? "Voir" : "Aperçu"}
                                 </button>
                                 {listing.status === "PUBLISHED" && !isListingBoosted(listing) && (
                                   <button onClick={() => handleBoostListing(listing.id)}

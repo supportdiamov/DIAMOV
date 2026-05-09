@@ -20,6 +20,19 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
     }
 
+    if (listingId && (type === "BUY" || type === "EXCHANGE")) {
+      const listing = await prisma.listing.findUnique({
+        where: { id: listingId },
+        select: { id: true, status: true },
+      })
+      if (!listing || listing.status !== "PUBLISHED") {
+        return NextResponse.json(
+          { error: "Cette annonce n'est plus disponible (vendue ou retirée)." },
+          { status: 400 },
+        )
+      }
+    }
+
     const lead = await prisma.lead.create({
       data: {
         type,

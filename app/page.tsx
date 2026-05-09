@@ -5,6 +5,9 @@ import { Footer } from "@/components/footer"
 import { ProductCard } from "@/components/product-card"
 import { prisma } from "@/lib/prisma"
 
+/** Toujours relire le catalogue : sinon une annonce marquée « vendue » reste affichée tant que la page est en cache. */
+export const dynamic = "force-dynamic"
+
 export default async function HomePage() {
   const featuredListings = await prisma.listing.findMany({
     where: { status: "PUBLISHED", featuredUntil: { gte: new Date() } },

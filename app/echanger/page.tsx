@@ -107,23 +107,29 @@ export default function ExchangePage() {
     }
   }, [desiredModel])
 
+  const [prefillListingError, setPrefillListingError] = useState<string | null>(null)
+
   // Pre-fill desired product if coming from a listing
   useEffect(() => {
-    if (listingId) {
-      fetch(`/api/listings/${listingId}`)
-        .then((res) => res.json())
-        .then((data) => {
-          if (data.listing) {
-            setTargetListing(data.listing)
-            setDesiredModel(data.listing.model)
-            setDesiredCapacity(data.listing.capacity)
-            setMinCondition(data.listing.condition)
-            setCurrentStep(1)
-          }
-        })
-        .catch(console.error)
-    }
-  }, [listingId])
+    if (!listingId) return
+    setPrefillListingError(null)
+    fetch(`/api/listings/${listingId}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (!data.listing) return
+        if (data.listing.status !== "PUBLISHED") {
+          setPrefillListingError("Cette annonce n'est plus disponible à l'échange ou à l'achat.")
+          router.replace("/echanger", { scroll: false })
+          return
+        }
+        setTargetListing(data.listing)
+        setDesiredModel(data.listing.model)
+        setDesiredCapacity(data.listing.capacity)
+        setMinCondition(data.listing.condition)
+        setCurrentStep(1)
+      })
+      .catch(console.error)
+  }, [listingId, router])
 
   const totalSteps = listingId ? 4 : 5
   const adjustedStep = listingId && currentStep > 2 ? currentStep + 1 : currentStep
@@ -296,6 +302,14 @@ export default function ExchangePage() {
       <Header />
 
       <div className="max-w-3xl mx-auto px-4 lg:px-8 py-12 pb-28 md:pb-12">
+        {prefillListingError && (
+          <div
+            role="alert"
+            className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+          >
+            {prefillListingError}
+          </div>
+        )}
         {/* Header */}
         <div className="text-center mb-8">
           <div className="w-14 h-14 bg-brand-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
