@@ -16,10 +16,31 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json()
-    const { shopName, whatsapp, city, address, description, proofPhotos, shopLogo, coverImage } = body
+    const {
+      shopName,
+      whatsapp,
+      city,
+      address,
+      description,
+      proofPhotos,
+      shopPhotos,
+      shopLogo,
+      coverImage,
+      ownerName,
+      cniNumber,
+      cniPhoto,
+      cniPhotoVerso,
+      registreCommerce,
+    } = body
 
     if (!shopName || !whatsapp || !city) {
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
+      return NextResponse.json({ error: "Champs obligatoires manquants" }, { status: 400 })
+    }
+    if (!ownerName || !cniNumber || !cniPhoto || !cniPhotoVerso) {
+      return NextResponse.json(
+        { error: "Vérification d'identité incomplète (nom, numéro et photos CNI recto/verso requis)." },
+        { status: 400 },
+      )
     }
 
     const userId = auth.user.id
@@ -42,6 +63,11 @@ export async function POST(request: Request) {
       )
     }
 
+    // shopPhotos est le nouveau champ propre ; on continue à remplir proofPhotos pour compat ascendante.
+    const photos = Array.isArray(shopPhotos) && shopPhotos.length > 0
+      ? shopPhotos
+      : Array.isArray(proofPhotos) ? proofPhotos : []
+
     const application = await prisma.sellerApplication.create({
       data: {
         userId,
@@ -52,7 +78,13 @@ export async function POST(request: Request) {
         description,
         shopLogo: typeof shopLogo === "string" ? shopLogo : null,
         coverImage: typeof coverImage === "string" ? coverImage : null,
-        proofPhotos: proofPhotos || [],
+        ownerName,
+        cniNumber,
+        cniPhoto,
+        cniPhotoVerso,
+        registreCommerce: typeof registreCommerce === "string" ? registreCommerce : null,
+        shopPhotos: photos,
+        proofPhotos: photos,
         status: "PENDING_REVIEW",
       },
       include: { user: true },

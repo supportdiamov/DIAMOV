@@ -32,7 +32,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           description: application.description || "",
           logo: application.shopLogo,
           coverImage: application.coverImage,
-          shopPhotos: application.proofPhotos?.length ? application.proofPhotos : [],
+          shopPhotos:
+            application.shopPhotos?.length
+              ? application.shopPhotos
+              : application.proofPhotos?.length
+                ? application.proofPhotos
+                : [],
           verified: true,
         },
       })

@@ -80,7 +80,8 @@ export default function AdminDashboardPage() {
   const [allUsers, setAllUsers] = useState<User[]>([])
   const [reports, setReports] = useState<Report[]>([])
   const [blogPosts, setBlogPosts] = useState<BlogPost[]>([])
-  const [showPhotosModal, setShowPhotosModal] = useState<string[] | null>(null)
+  const [showPhotosModal, setShowPhotosModal] = useState<{ title: string; photos: string[] } | null>(null)
+  const [showCniModal, setShowCniModal] = useState<SellerApplication | null>(null)
   
   // Blog form state
   const [showBlogForm, setShowBlogForm] = useState(false)
@@ -593,15 +594,32 @@ export default function AdminDashboardPage() {
                           <span className="text-xs text-neutral-300 sm:shrink-0">{formatDate(app.createdAt)}</span>
                         </div>
                         <div className="flex flex-wrap gap-2">
-                          {app.proofPhotos && app.proofPhotos.length > 0 && (
+                          {(app.cniPhoto || app.cniPhotoVerso || app.ownerName || app.cniNumber) ? (
                             <button
-                              onClick={() => setShowPhotosModal(app.proofPhotos)}
+                              onClick={() => setShowCniModal(app)}
                               className="px-4 py-2 bg-brand-50 text-brand-800 rounded-xl text-xs font-medium hover:bg-brand-100 transition-colors flex items-center gap-1.5"
                             >
-                              <Image className="w-3.5 h-3.5" />
-                              Voir CNI ({app.proofPhotos.length})
+                              <ShieldCheck className="w-3.5 h-3.5" />
+                              Voir CNI
                             </button>
+                          ) : (
+                            <span className="px-3 py-2 bg-amber-50 text-amber-700 rounded-xl text-[11px] font-semibold flex items-center gap-1.5 border border-amber-200">
+                              <AlertCircle className="w-3.5 h-3.5" />
+                              CNI manquante
+                            </span>
                           )}
+                          {(() => {
+                            const boutiquePhotos = app.shopPhotos?.length ? app.shopPhotos : app.proofPhotos
+                            return boutiquePhotos && boutiquePhotos.length > 0 ? (
+                              <button
+                                onClick={() => setShowPhotosModal({ title: `Boutique — ${app.shopName}`, photos: boutiquePhotos })}
+                                className="px-4 py-2 bg-neutral-100 text-gray-700 rounded-xl text-xs font-medium hover:bg-neutral-200 transition-colors flex items-center gap-1.5"
+                              >
+                                <Image className="w-3.5 h-3.5" />
+                                Voir boutique ({boutiquePhotos.length})
+                              </button>
+                            ) : null
+                          })()}
                           <button
                             onClick={() => handleApproveApplication(app.id)}
                             className="px-4 py-2 bg-green-500 text-white rounded-xl text-xs font-semibold hover:bg-green-600 transition-all flex items-center gap-1.5"
@@ -1287,21 +1305,97 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* Photos Modal */}
+      {/* Photos Modal (boutique) */}
       {showPhotosModal && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={() => setShowPhotosModal(null)}>
           <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-auto p-6" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-bold text-gray-900">Documents de vérification</h3>
+              <h3 className="text-lg font-bold text-gray-900">{showPhotosModal.title}</h3>
               <button onClick={() => setShowPhotosModal(null)} className="p-2 hover:bg-neutral-100 rounded-lg">
                 <X className="w-5 h-5" />
               </button>
             </div>
             <div className="grid grid-cols-2 gap-4">
-              {showPhotosModal.map((photo, idx) => (
-                <img key={idx} src={photo} alt={`Document ${idx + 1}`} className="w-full rounded-xl border" />
+              {showPhotosModal.photos.map((photo, idx) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <a key={idx} href={photo} target="_blank" rel="noreferrer noopener">
+                  <img src={photo} alt={`Photo ${idx + 1}`} className="w-full rounded-xl border" />
+                </a>
               ))}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* CNI Modal */}
+      {showCniModal && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={() => setShowCniModal(null)}>
+          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-auto p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between mb-4 gap-4">
+              <div>
+                <h3 className="text-lg font-bold text-gray-900">Vérification d&apos;identité</h3>
+                <p className="text-xs text-neutral-400 mt-0.5">Boutique : {showCniModal.shopName}</p>
+              </div>
+              <button onClick={() => setShowCniModal(null)} className="p-2 hover:bg-neutral-100 rounded-lg shrink-0">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+              <div className="bg-neutral-50 rounded-xl p-3">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400 mb-1">Nom du propriétaire</div>
+                <div className="text-sm font-medium text-gray-900 break-words">
+                  {showCniModal.ownerName || <span className="text-amber-600">Non fourni</span>}
+                </div>
+              </div>
+              <div className="bg-neutral-50 rounded-xl p-3">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400 mb-1">Numéro CNI</div>
+                <div className="text-sm font-medium text-gray-900 font-mono break-words">
+                  {showCniModal.cniNumber || <span className="text-amber-600">Non fourni</span>}
+                </div>
+              </div>
+              {showCniModal.registreCommerce && (
+                <div className="bg-neutral-50 rounded-xl p-3 sm:col-span-2">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400 mb-1">Registre de commerce</div>
+                  <div className="text-sm font-medium text-gray-900 font-mono break-words">{showCniModal.registreCommerce}</div>
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400 mb-2">CNI Recto</div>
+                {showCniModal.cniPhoto ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <a href={showCniModal.cniPhoto} target="_blank" rel="noreferrer noopener">
+                    <img src={showCniModal.cniPhoto} alt="CNI Recto" className="w-full rounded-xl border" />
+                  </a>
+                ) : (
+                  <div className="w-full aspect-[3/2] rounded-xl border border-dashed border-amber-200 bg-amber-50 flex items-center justify-center text-xs text-amber-700">
+                    Photo manquante
+                  </div>
+                )}
+              </div>
+              <div>
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400 mb-2">CNI Verso</div>
+                {showCniModal.cniPhotoVerso ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <a href={showCniModal.cniPhotoVerso} target="_blank" rel="noreferrer noopener">
+                    <img src={showCniModal.cniPhotoVerso} alt="CNI Verso" className="w-full rounded-xl border" />
+                  </a>
+                ) : (
+                  <div className="w-full aspect-[3/2] rounded-xl border border-dashed border-amber-200 bg-amber-50 flex items-center justify-center text-xs text-amber-700">
+                    Photo manquante
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {(!showCniModal.cniPhoto || !showCniModal.cniPhotoVerso || !showCniModal.cniNumber || !showCniModal.ownerName) && (
+              <div className="mt-5 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-800">
+                Cette candidature a été soumise avant la mise à jour du formulaire — certaines pièces d&apos;identité sont manquantes. Demandez au vendeur de les renvoyer avant validation.
+              </div>
+            )}
           </div>
         </div>
       )}

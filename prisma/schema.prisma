@@ -141,20 +141,29 @@ model Lead {
 }
 
 model SellerApplication {
-  id              String            @id @default(uuid())
-  userId          String            @map("user_id")
-  shopName        String            @map("shop_name")
-  whatsapp        String
-  city            String
-  address         String?
-  description     String?
-  shopLogo        String?           @map("shop_logo")
-  coverImage      String?           @map("cover_image")
-  proofPhotos     String[]          @map("proof_photos")
-  status          ApplicationStatus @default(PENDING_REVIEW)
-  rejectionReason String?           @map("rejection_reason")
-  createdAt       DateTime          @default(now()) @map("created_at")
-  reviewedAt      DateTime?         @map("reviewed_at")
+  id               String            @id @default(uuid())
+  userId           String            @map("user_id")
+  shopName         String            @map("shop_name")
+  whatsapp         String
+  city             String
+  address          String?
+  description      String?
+  shopLogo         String?           @map("shop_logo")
+  coverImage       String?           @map("cover_image")
+  /// Pieces justificatives historiques (anciennes candidatures : photos boutique mal nommees).
+  proofPhotos      String[]          @map("proof_photos")
+  /// Photos de la boutique (point de vente).
+  shopPhotos       String[]          @default([]) @map("shop_photos")
+  /// Identite du proprietaire pour la verification CNI.
+  ownerName        String?           @map("owner_name")
+  cniNumber        String?           @map("cni_number")
+  cniPhoto         String?           @map("cni_photo")
+  cniPhotoVerso    String?           @map("cni_photo_verso")
+  registreCommerce String?           @map("registre_commerce")
+  status           ApplicationStatus @default(PENDING_REVIEW)
+  rejectionReason  String?           @map("rejection_reason")
+  createdAt        DateTime          @default(now()) @map("created_at")
+  reviewedAt       DateTime?         @map("reviewed_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

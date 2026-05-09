@@ -163,6 +163,7 @@ export default function SellerApplyPage() {
           cniPhoto,
           cniPhotoVerso,
           registreCommerce,
+          shopPhotos,
           proofPhotos: shopPhotos,
         }),
       })

@@ -166,7 +166,15 @@ export interface SellerApplication {
   description?: string | null
   shopLogo?: string | null
   coverImage?: string | null
+  /** Anciennes candidatures : photos boutique stockées ici par erreur (compat). */
   proofPhotos: string[]
+  /** Photos officielles de la boutique. */
+  shopPhotos?: string[]
+  ownerName?: string | null
+  cniNumber?: string | null
+  cniPhoto?: string | null
+  cniPhotoVerso?: string | null
+  registreCommerce?: string | null
   status: "PENDING_REVIEW" | "APPROVED" | "REJECTED"
   rejectionReason?: string | null
   createdAt: Date
