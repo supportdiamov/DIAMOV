@@ -91,9 +91,25 @@ export default async function HomePage() {
                 Devenir vendeur
               </Link>
             </div>
+
+            {/* Stats — version mobile/tablette (l'encart flottant ci-dessous est caché sous lg) */}
+            <div className="lg:hidden mt-10 grid grid-cols-3 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-4 sm:p-6 divide-x divide-white/20">
+              <div className="text-center px-2">
+                <div className="text-2xl sm:text-3xl font-bold text-white">{totalListings}+</div>
+                <div className="text-brand-200 text-xs sm:text-sm">Annonces</div>
+              </div>
+              <div className="text-center px-2">
+                <div className="text-2xl sm:text-3xl font-bold text-white">{totalSellers}</div>
+                <div className="text-brand-200 text-xs sm:text-sm">Vendeurs vérifiés</div>
+              </div>
+              <div className="text-center px-2">
+                <div className="text-2xl sm:text-3xl font-bold text-gold-500">100%</div>
+                <div className="text-brand-200 text-xs sm:text-sm">Confiance</div>
+              </div>
+            </div>
           </div>
 
-          {/* Stats floating card */}
+          {/* Stats floating card — desktop uniquement */}
           <div className="hidden lg:flex absolute bottom-8 right-8 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-6 gap-8">
             <div className="text-center">
               <div className="text-3xl font-bold text-white">{totalListings}+</div>
